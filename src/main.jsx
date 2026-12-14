@@ -291,7 +291,7 @@ function App() {
       {screen === 'library' && <Library beers={filtered} query={query} setQuery={setQuery} filters={filters} setFilters={setFilters} sortBy={sortBy} setSortBy={setSortBy} sortDirection={sortDirection} setSortDirection={setSortDirection} showFilters={showFilters} setShowFilters={setShowFilters} onOpen={openBeer} onAdd={startAdd} onDelete={deleteBeer} />}
       {screen === 'places' && <Places beers={beers} onSelectPlace={(placeName) => { setFilters({ ...filters, place: placeName }); setQuery(''); setShowFilters(false); navigate('library') }} />}
       {screen === 'detail' && selected && <Detail beer={selected} onBack={goBack} onEdit={() => startEdit(selected)} />}
-      {screen === 'add' && <AddBeer form={form} setForm={setForm} userKey={userKey} onBack={goBack} onSave={saveBeer} />}
+      {screen === 'add' && <AddBeer form={form} setForm={setForm} userKey={userKey} isEditing={!!selected} onBack={goBack} onSave={saveBeer} />}
       {screen === 'settings' && <Settings userKey={userKey} displayName={displayName} saveUserKey={saveUserKey} />}
     </main>
 
@@ -655,7 +655,7 @@ function Detail({ beer, onBack, onEdit }) {
 }
 function Tag({ text }) { return text ? <span className="tag">{text}</span> : null }
 
-function AddBeer({ form, setForm, userKey, onBack, onSave }) {
+function AddBeer({ form, setForm, userKey, isEditing, onBack, onSave }) {
   const update = (key, value) => setForm({ ...form, [key]: value })
   const [photoUploading, setPhotoUploading] = useState(false)
   const [photoError, setPhotoError] = useState('')
@@ -663,6 +663,7 @@ function AddBeer({ form, setForm, userKey, onBack, onSave }) {
   const galleryInput = useRef(null)
   async function removePhoto() {
     if (!form.photo_url) return
+    if (isEditing) { update('photo_url', ''); return }
     setPhotoError('')
     setPhotoUploading(true)
     try {
