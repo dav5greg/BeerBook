@@ -2933,3 +2933,10 @@ main{padding:0 20px}
     flex-basis:25px;
   }
 }
+
+
+/* Beer photos */
+.beer-list-art img,.beer-card-art img,.detail-mug img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.beer-photo-preview{display:flex;align-items:center;gap:12px;margin:8px 0}
+.beer-photo-preview img{width:104px;height:120px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.photo-upload-error{display:block;color:#b42318;margin-top:6px}
