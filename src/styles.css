@@ -2959,3 +2959,11 @@ main{padding:0 20px}
 .map-candidates button{padding:10px 12px;text-align:left;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
 .map-candidates button:active{background:#f1e4d7}
 .map-attribution-note{margin:10px 2px 0;text-align:right;font-size:10px;color:var(--muted)}
+
+.place-location-editor{margin:0 0 14px;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.55)}
+.place-location-search{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px;align-items:center}
+.place-location-search input{min-width:0}
+.place-location-search .secondary-button{white-space:nowrap;padding:9px 12px;font-size:12px}
+.place-location-confirmed{margin:8px 0 0;color:#28734b;font-size:12px;font-weight:700}
+.place-location-editor .map-status{margin:8px 0 0}
+@media(max-width:520px){.place-location-search{grid-template-columns:1fr}.place-location-search .secondary-button{width:100%}}
