@@ -883,7 +883,7 @@ function PlaceAutocomplete({ mode, value, placeholder, onSelect, city = '', plac
     </div>}
   </div>
 }
-function Field({ label, children }) { return <label className="field"><span>{label}</span>{children}</label> }
+function Field({ label, children }) { return <div className="field"><span>{label}</span>{children}</div> }
 
 function Onboarding({ onRegister, onEnter }) {
   const [mode, setMode] = useState('create')
