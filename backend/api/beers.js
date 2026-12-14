@@ -15,20 +15,36 @@ export default async function handler(req, res) {
     const uid = await getUser(sql, key)
 
     if (req.method === 'GET') {
-      const rows = await sql`
-        SELECT b.*,
-          COALESCE(array_agg(DISTINCT pp.name) FILTER (WHERE pp.name IS NOT NULL), '{}') AS place_names,
-          COALESCE(
-            jsonb_agg(DISTINCT jsonb_build_object('name', pp.name, 'type', pp.type, 'city', pp.city, 'created_at', bpp.created_at))
-            FILTER (WHERE pp.id IS NOT NULL), '[]'::jsonb
-          ) AS places
-        FROM beers b
-        LEFT JOIN beer_purchase_places bpp ON bpp.beer_id = b.id
-        LEFT JOIN purchase_places pp ON pp.id = bpp.purchase_place_id
-        WHERE b.user_id = ${uid}
-        GROUP BY b.id
-        ORDER BY b.updated_at DESC
-      `
+      const geoCheck = await sql`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='purchase_places' AND column_name='latitude') AS enabled`
+      const rows = geoCheck[0]?.enabled
+        ? await sql`
+            SELECT b.*,
+              COALESCE(array_agg(DISTINCT pp.name) FILTER (WHERE pp.name IS NOT NULL), '{}') AS place_names,
+              COALESCE(
+                jsonb_agg(DISTINCT jsonb_build_object('name', pp.name, 'type', pp.type, 'city', pp.city, 'address', pp.address, 'latitude', pp.latitude, 'longitude', pp.longitude, 'location_status', pp.location_status, 'created_at', bpp.created_at))
+                FILTER (WHERE pp.id IS NOT NULL), '[]'::jsonb
+              ) AS places
+            FROM beers b
+            LEFT JOIN beer_purchase_places bpp ON bpp.beer_id = b.id
+            LEFT JOIN purchase_places pp ON pp.id = bpp.purchase_place_id
+            WHERE b.user_id = ${uid}
+            GROUP BY b.id
+            ORDER BY b.updated_at DESC
+          `
+        : await sql`
+            SELECT b.*,
+              COALESCE(array_agg(DISTINCT pp.name) FILTER (WHERE pp.name IS NOT NULL), '{}') AS place_names,
+              COALESCE(
+                jsonb_agg(DISTINCT jsonb_build_object('name', pp.name, 'type', pp.type, 'city', pp.city, 'created_at', bpp.created_at))
+                FILTER (WHERE pp.id IS NOT NULL), '[]'::jsonb
+              ) AS places
+            FROM beers b
+            LEFT JOIN beer_purchase_places bpp ON bpp.beer_id = b.id
+            LEFT JOIN purchase_places pp ON pp.id = bpp.purchase_place_id
+            WHERE b.user_id = ${uid}
+            GROUP BY b.id
+            ORDER BY b.updated_at DESC
+          `
       return json(res, 200, { beers: rows })
     }
 
@@ -58,13 +74,25 @@ export async function syncPlaces(sql, uid, beerId, places) {
     if (!name) continue
     const type = String(place?.type || 'Altro').trim() || 'Altro'
     const city = String(place?.city || '').trim() || null
-    const rows = await sql`
-      INSERT INTO purchase_places (user_id,name,type,city)
-      VALUES (${uid},${name},${type},${city})
-      ON CONFLICT (user_id,name)
-      DO UPDATE SET type=EXCLUDED.type, city=EXCLUDED.city, updated_at=NOW()
-      RETURNING id
-    `
+    const geoCheck = await sql`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='purchase_places' AND column_name='latitude') AS enabled`
+    const hasGeo = !!geoCheck[0]?.enabled
+    const latitude = place?.location_status === 'confirmed' && place?.latitude !== null && place?.latitude !== undefined && Number.isFinite(Number(place.latitude)) ? Number(place.latitude) : null
+    const longitude = place?.location_status === 'confirmed' && place?.longitude !== null && place?.longitude !== undefined && Number.isFinite(Number(place.longitude)) ? Number(place.longitude) : null
+    const rows = hasGeo
+      ? await sql`
+          INSERT INTO purchase_places (user_id,name,type,city,address,latitude,longitude,location_status)
+          VALUES (${uid},${name},${type},${city},${place?.address || null},${latitude},${longitude},${latitude !== null && longitude !== null ? 'confirmed' : 'pending'})
+          ON CONFLICT (user_id,name)
+          DO UPDATE SET type=EXCLUDED.type, city=COALESCE(EXCLUDED.city,purchase_places.city), address=COALESCE(EXCLUDED.address,purchase_places.address), latitude=COALESCE(EXCLUDED.latitude,purchase_places.latitude), longitude=COALESCE(EXCLUDED.longitude,purchase_places.longitude), location_status=CASE WHEN EXCLUDED.location_status='confirmed' THEN 'confirmed' ELSE purchase_places.location_status END, updated_at=NOW()
+          RETURNING id
+        `
+      : await sql`
+          INSERT INTO purchase_places (user_id,name,type,city)
+          VALUES (${uid},${name},${type},${city})
+          ON CONFLICT (user_id,name)
+          DO UPDATE SET type=EXCLUDED.type, city=EXCLUDED.city, updated_at=NOW()
+          RETURNING id
+        `
     wanted.push(rows[0].id)
     await sql`INSERT INTO beer_purchase_places (beer_id,purchase_place_id) VALUES (${beerId},${rows[0].id}) ON CONFLICT DO NOTHING`
   }
