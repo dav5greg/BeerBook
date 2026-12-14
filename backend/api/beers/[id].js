@@ -22,7 +22,7 @@ export default async function handler(req, res) {
       const b = req.body || {}
       await sql`
         UPDATE beers SET name=${b.name}, brewery=${b.brewery || null}, country=${b.country || null}, region=${b.region || null},
-        style=${b.style || null}, abv=${b.abv ?? null}, description=${b.description || null}, rating=${b.rating || 0},
+        style=${b.style || null}, abv=${b.abv ?? null}, description=${b.description || null}, photo_url=${b.photo_url || null}, rating=${b.rating || 0},
         notes=${b.notes || null}, last_tasted_at=${b.last_tasted_at || null}, carbonation=${b.carbonation || 'Media'},
         to_try=${!!b.to_try}, updated_at=NOW()
         WHERE id=${id} AND user_id=${uid}
