@@ -19,7 +19,7 @@ export default async function handler(req, res) {
         SELECT b.*,
           COALESCE(array_agg(DISTINCT pp.name) FILTER (WHERE pp.name IS NOT NULL), '{}') AS place_names,
           COALESCE(
-            jsonb_agg(DISTINCT jsonb_build_object('name', pp.name, 'type', pp.type, 'city', pp.city, 'created_at', bpp.created_at))
+            jsonb_agg(DISTINCT jsonb_build_object('name', pp.name, 'type', pp.type, 'city', pp.city, 'address', pp.address, 'latitude', pp.latitude, 'longitude', pp.longitude, 'location_status', pp.location_status, 'created_at', bpp.created_at))
             FILTER (WHERE pp.id IS NOT NULL), '[]'::jsonb
           ) AS places
         FROM beers b
@@ -59,10 +59,10 @@ export async function syncPlaces(sql, uid, beerId, places) {
     const type = String(place?.type || 'Altro').trim() || 'Altro'
     const city = String(place?.city || '').trim() || null
     const rows = await sql`
-      INSERT INTO purchase_places (user_id,name,type,city)
-      VALUES (${uid},${name},${type},${city})
+      INSERT INTO purchase_places (user_id,name,type,city,address,latitude,longitude,location_status)
+      VALUES (${uid},${name},${type},${city},${place?.address || null},${Number.isFinite(Number(place?.latitude)) ? Number(place.latitude) : null},${Number.isFinite(Number(place?.longitude)) ? Number(place.longitude) : null},${place?.location_status === 'confirmed' && Number.isFinite(Number(place?.latitude)) && Number.isFinite(Number(place?.longitude)) ? 'confirmed' : 'pending'})
       ON CONFLICT (user_id,name)
-      DO UPDATE SET type=EXCLUDED.type, city=EXCLUDED.city, updated_at=NOW()
+      DO UPDATE SET type=EXCLUDED.type, city=COALESCE(EXCLUDED.city,purchase_places.city), address=COALESCE(EXCLUDED.address,purchase_places.address), latitude=COALESCE(EXCLUDED.latitude,purchase_places.latitude), longitude=COALESCE(EXCLUDED.longitude,purchase_places.longitude), location_status=CASE WHEN EXCLUDED.location_status='confirmed' THEN 'confirmed' ELSE purchase_places.location_status END, updated_at=NOW()
       RETURNING id
     `
     wanted.push(rows[0].id)
