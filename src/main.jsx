@@ -422,8 +422,8 @@ function Places({ beers, onSelectPlace }) {
       const name = String(place.name || '').trim()
       if (!name) return
       const key = [name.toLowerCase(), String(place.city || '').trim().toLowerCase(), String(place.type || '').trim().toLowerCase()].join('|')
-      const current = grouped.get(key) || { ...place, key, name, city: place.city || '', type: place.type || '', count: 0 }
-      current.count += 1
+      const current = grouped.get(key) || { ...place, key, name, city: place.city || '', type: place.type || '', beers: [] }
+      if (!current.beers.some(item => item.id === beer.id)) current.beers.push(beer)
       if (place.latitude != null && place.longitude != null) {
         current.latitude = Number(place.latitude)
         current.longitude = Number(place.longitude)
@@ -431,7 +431,7 @@ function Places({ beers, onSelectPlace }) {
       }
       grouped.set(key, current)
     }))
-    return [...grouped.values()]
+    return [...grouped.values()].map(place => ({ ...place, count: place.beers.length }))
   }, [beers])
   const mapped = places.filter(place => place.location_status === 'confirmed' && Number.isFinite(place.latitude) && Number.isFinite(place.longitude))
 
@@ -451,12 +451,27 @@ function Places({ beers, onSelectPlace }) {
   useEffect(() => {
     if (!mapInstance.current || !markerLayer.current) return
     markerLayer.current.clearLayers()
+    const escapeHtml = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
     mapped.forEach(place => {
-      const safeName = place.name.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-      const safeCity = String(place.city || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-      L.circleMarker([place.latitude, place.longitude], { radius: 9, color: '#fffaf3', weight: 3, fillColor: '#8b5e3c', fillOpacity: 1 })
-        .bindPopup('<strong>' + safeName + '</strong><br>' + safeCity + '<br>' + place.count + (place.count === 1 ? ' birra' : ' birre'))
-        .addTo(markerLayer.current)
+      const safeName = escapeHtml(place.name)
+      const safeCity = escapeHtml(place.city)
+      const beerList = place.beers.map(beer => '<li>' + escapeHtml(beer.name) + '</li>').join('')
+      const summary = '<strong>' + safeName + '</strong><br>' + safeCity + '<br>' + place.count + (place.count === 1 ? ' birra' : ' birre') +
+        '<br><button type="button" class="map-popup-toggle" aria-expanded="false">Mostra birre</button>'
+      const details = '<strong>' + safeName + '</strong><br>' + safeCity + '<ul class="map-popup-beer-list">' + beerList + '</ul>' +
+        '<button type="button" class="map-popup-toggle" aria-expanded="true">Nascondi elenco</button>'
+      const marker = L.circleMarker([place.latitude, place.longitude], { radius: 9, color: '#fffaf3', weight: 3, fillColor: '#8b5e3c', fillOpacity: 1 })
+      marker.bindPopup(summary)
+      marker.on('popupopen', event => {
+        const popupNode = event.popup.getElement()
+        const toggle = popupNode?.querySelector('.map-popup-toggle')
+        if (!toggle) return
+        toggle.addEventListener('click', () => {
+          const expanded = toggle.getAttribute('aria-expanded') === 'true'
+          event.popup.setContent(expanded ? summary : details)
+        })
+      })
+      marker.addTo(markerLayer.current)
     })
     if (mapped.length === 1) mapInstance.current.setView([mapped[0].latitude, mapped[0].longitude], 14)
     else if (mapped.length > 1) mapInstance.current.fitBounds(L.latLngBounds(mapped.map(p => [p.latitude, p.longitude])), { padding: [28, 28], maxZoom: 13 })
@@ -472,7 +487,6 @@ function Places({ beers, onSelectPlace }) {
     {!places.length && <div className="empty places-empty"><div>⌖</div><h3>Nessun luogo salvato</h3><p>I punti vendita associati alle tue birre compariranno qui.</p></div>}
   </section>
 }
-
 function Home({ displayName, userKey, stats, beers, onOpen, onDelete, onLibrary, onAdd, onTry }) {
   const recent = beers.slice(0, 3)
   return <section className="page home-page">
