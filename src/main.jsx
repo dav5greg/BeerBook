@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE || ''
 const emptyForm = {
@@ -265,7 +267,7 @@ function App() {
     }
   }
 
-  const title = screen === 'home' ? 'Il tuo archivio' : screen === 'library' ? 'Le mie birre' : screen === 'places' ? 'Luoghi di acquisto' : screen === 'detail' ? selected?.name : screen === 'add' ? (selected ? 'Modifica birra' : 'Aggiungi birra') : 'Impostazioni'
+  const title = screen === 'home' ? 'Il tuo archivio' : screen === 'library' ? 'Le mie birre' : screen === 'places' ? 'Mappa' : screen === 'detail' ? selected?.name : screen === 'add' ? (selected ? 'Modifica birra' : 'Aggiungi birra') : 'Impostazioni'
 
   const onboarding = !userKey
 
@@ -302,7 +304,7 @@ function App() {
       <NavItem active={screen === 'home'} icon="home" label="Home" onClick={() => navigate('home')} />
       <NavItem active={screen === 'library' || screen === 'detail'} icon="beer" label="Birre" onClick={() => navigate('library')} />
       <button className="add-fab" onClick={startAdd} aria-label="Aggiungi birra">＋</button>
-      <NavItem active={screen === 'places'} icon="places" label="Luoghi" onClick={() => navigate('places')} />
+      <NavItem active={screen === 'places'} icon="map" label="Mappa" onClick={() => navigate('places')} />
       <NavItem active={screen === 'settings'} icon="settings" label="Settings" onClick={() => navigate('settings')} />
     </nav>}
   </div>
@@ -374,6 +376,11 @@ function Icon({ name }) {
       <path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9.8v10.2h13V9.8"/><path d="M9.5 20v-6h5v6"/>
     </svg>
   }
+  if (name === 'map') {
+    return <svg className="simple-places-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/>
+    </svg>
+  }
   if (name === 'places') {
     return <svg className="simple-places-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/>
@@ -406,53 +413,116 @@ function Icon({ name }) {
 }
 
 function Places({ beers, onSelectPlace }) {
-  const [query, setQuery] = useState('')
-  const [type, setType] = useState('')
+  const mapElement = useRef(null)
+  const mapInstance = useRef(null)
+  const markerLayer = useRef(null)
+  const [coordinates, setCoordinates] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('beerbook-place-coordinates-v1') || '{}') } catch { return {} }
+  })
+  const [candidates, setCandidates] = useState({})
+  const [searching, setSearching] = useState(true)
   const places = useMemo(() => {
-    const map = new Map()
+    const grouped = new Map()
     beers.forEach(beer => (beer.places || []).forEach(place => {
       const name = String(place.name || '').trim()
       if (!name) return
-      const key = [name.toLowerCase(), place.city || '', place.type || ''].join('|')
-      const current = map.get(key) || { name, city: place.city || '', type: place.type || '', count: 0 }
+      const key = [name.toLowerCase(), String(place.city || '').trim().toLowerCase(), String(place.type || '').trim().toLowerCase()].join('|')
+      const current = grouped.get(key) || { key, name, city: place.city || '', type: place.type || '', count: 0 }
       current.count += 1
-      map.set(key, current)
+      grouped.set(key, current)
     }))
-    return [...map.values()].sort((a,b) => a.name.localeCompare(b.name, 'it'))
+    return [...grouped.values()]
   }, [beers])
-  const types = ['Supermercato','Pub','Bar','Ristorante','Altro']
-  const filtered = places.filter(place => {
-    if (type && place.type !== type) return false
-    if (query && ![place.name, place.city, place.type].join(' ').toLowerCase().includes(query.toLowerCase())) return false
-    return true
-  })
-  const iconFor = place => {
-    if (place.type === 'Supermercato') return 'cart'
-    if (place.type === 'Pub') return 'beer'
-    if (place.type === 'Bar') return 'bar'
-    if (place.type === 'Ristorante') return 'restaurant'
-    return 'places'
+
+  useEffect(() => {
+    if (!mapElement.current || mapInstance.current) return
+    const map = L.map(mapElement.current, { zoomControl: true, scrollWheelZoom: false }).setView([45.4, 10.8], 6)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map)
+    markerLayer.current = L.layerGroup().addTo(map)
+    mapInstance.current = map
+    setTimeout(() => map.invalidateSize(), 100)
+    return () => { map.remove(); mapInstance.current = null; markerLayer.current = null }
+  }, [])
+
+  useEffect(() => {
+    if (!mapInstance.current || !markerLayer.current) return
+    markerLayer.current.clearLayers()
+    const points = places.map(place => ({ place, point: coordinates[place.key] })).filter(item => item.point)
+    points.forEach(({ place, point }) => {
+      L.circleMarker([point.lat, point.lon], { radius: 9, color: '#fffaf3', weight: 3, fillColor: '#8b5e3c', fillOpacity: 1 })
+        .bindPopup('<strong>' + place.name.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) + '</strong><br>' + (place.city || '') + '<br>' + place.count + (place.count === 1 ? ' birra' : ' birre'))
+        .addTo(markerLayer.current)
+    })
+    if (points.length === 1) mapInstance.current.setView([points[0].point.lat, points[0].point.lon], 14)
+    else if (points.length > 1) mapInstance.current.fitBounds(L.latLngBounds(points.map(item => [item.point.lat, item.point.lon])), { padding: [28, 28], maxZoom: 13 })
+  }, [coordinates, places])
+
+  useEffect(() => {
+    let cancelled = false
+    async function locateMissing() {
+      const cached = { ...coordinates }
+      for (const place of places) {
+        if (cancelled) return
+        if (cached[place.key]) continue
+        const query = [place.name, place.city].filter(Boolean).join(', ')
+        if (!query) continue
+        try {
+          const response = await fetch('https://photon.komoot.io/api/?limit=5&lang=it&q=' + encodeURIComponent(query))
+          if (!response.ok) continue
+          const data = await response.json()
+          const features = (data.features || []).filter(feature => Array.isArray(feature.geometry?.coordinates) && feature.geometry.coordinates.length === 2)
+          const options = features.map(feature => {
+            const p = feature.properties || {}
+            const label = [p.name, p.street, p.housenumber, p.city || p.town || p.village, p.state, p.country].filter(Boolean).filter((value, index, arr) => arr.indexOf(value) === index).join(', ')
+            return { label: label || query, lon: feature.geometry.coordinates[0], lat: feature.geometry.coordinates[1] }
+          })
+          if (options.length === 1) {
+            cached[place.key] = options[0]
+            localStorage.setItem('beerbook-place-coordinates-v1', JSON.stringify(cached))
+            if (!cancelled) setCoordinates({ ...cached })
+          } else if (options.length > 1 && !cancelled) {
+            setCandidates(current => ({ ...current, [place.key]: options }))
+          }
+        } catch {}
+        await new Promise(resolve => setTimeout(resolve, 1100))
+      }
+      if (!cancelled) setSearching(false)
+    }
+    setSearching(places.some(place => !coordinates[place.key]))
+    locateMissing()
+    return () => { cancelled = true }
+  }, [places, coordinates])
+
+  function chooseCandidate(place, option) {
+    const next = { ...coordinates, [place.key]: option }
+    localStorage.setItem('beerbook-place-coordinates-v1', JSON.stringify(next))
+    setCoordinates(next)
+    setCandidates(current => { const copy = { ...current }; delete copy[place.key]; return copy })
   }
-  return <section className="page places-page">
+
+  const mappedCount = places.filter(place => coordinates[place.key]).length
+  const pending = places.filter(place => candidates[place.key])
+  return <section className="page places-page map-page">
     <div className="places-heading">
-      <div>
-        <h1>Luoghi di acquisto</h1>
-        <p>{places.length} {places.length === 1 ? 'luogo' : 'luoghi'}</p>
-      </div>
+      <div><h1>Mappa</h1><p>{mappedCount} di {places.length} luoghi posizionati</p></div>
     </div>
-    <div className="search-box places-search search-with-clear"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Cerca luogo di acquisto..." />{query && <button type="button" className="clear-search-button" onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); e.stopPropagation(); setQuery('') }} aria-label="Cancella ricerca" title="Cancella ricerca">×</button>}</div>
-    <div className="places-type-filters">
-      <button className={!type ? 'active' : ''} onClick={() => setType('')}>Tutti</button>
-      {types.map(item => <button key={item} className={type === item ? 'active' : ''} onClick={() => setType(item)}>{item}</button>)}
-    </div>
-    <div className="places-list">
-      {filtered.map(place => <button className="place-list-row" key={[place.name,place.city,place.type].join('|')} onClick={() => onSelectPlace(place.name)} aria-label={'Filtra le birre acquistate da ' + place.name}>
-        <div className="place-list-icon"><Icon name={iconFor(place)} /></div>
-        <div className="place-list-info"><strong>{place.name}</strong><span>{place.type || 'Altro'}{place.city ? ' · ' + place.city : ''}</span></div>
-        <strong className="place-list-count">{place.count} {place.count === 1 ? 'birra' : 'birre'} <span>›</span></strong>
-      </button>)}
-      {!filtered.length && <div className="empty places-empty"><div>⌖</div><h3>Nessun luogo trovato</h3><p>Prova a cambiare ricerca o tipologia.</p></div>}
-    </div>
+    <div className="beerbook-map" ref={mapElement} role="application" aria-label="Mappa dei luoghi di acquisto" />
+    {searching && <p className="map-status">Sto individuando i luoghi salvati…</p>}
+    {pending.length > 0 && <section className="map-review">
+      <h2>Conferma la posizione</h2>
+      <p>Per questi luoghi ho trovato più risultati plausibili. Seleziona quello corretto: non verrà mostrato sulla mappa finché non lo confermi.</p>
+      {pending.map(place => <div className="map-review-place" key={place.key}>
+        <strong>{place.name}{place.city ? ' · ' + place.city : ''}</strong>
+        <div className="map-candidates">{candidates[place.key].map((option, index) => <button key={index} onClick={() => chooseCandidate(place, option)}>{option.label}</button>)}</div>
+      </div>)}
+    </section>}
+    {!places.length && <div className="empty places-empty"><div>⌖</div><h3>Nessun luogo salvato</h3><p>I punti vendita associati alle tue birre compariranno qui.</p></div>}
+    {places.length > 0 && mappedCount === 0 && !searching && <div className="empty places-empty"><div>⌖</div><h3>Posizioni non disponibili</h3><p>Non ho trovato risultati automatici. Potremo individuarli insieme.</p></div>}
+    {places.filter(place => !coordinates[place.key] && !candidates[place.key]).length > 0 && !searching && <p className="map-unresolved">Alcuni luoghi non hanno ancora una posizione verificabile. Li sistemeremo insieme.</p>}
+    <p className="map-attribution-note">Cartografia © OpenStreetMap · Ricerca località tramite Photon</p>
   </section>
 }
 
