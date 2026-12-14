@@ -421,7 +421,7 @@ function Places({ beers, onSelectPlace }) {
     beers.forEach(beer => (beer.places || []).forEach(place => {
       const name = String(place.name || '').trim()
       if (!name) return
-      const key = [name.toLowerCase(), String(place.city || '').trim().toLowerCase(), String(place.type || '').trim().toLowerCase()].join('|')
+      const key = [name.toLowerCase(), String(place.city || '').trim().toLowerCase(), String(place.address || '').trim().toLowerCase(), place.latitude ?? '', place.longitude ?? ''].join('|')
       const current = grouped.get(key) || { ...place, key, name, city: place.city || '', type: place.type || '', beers: [] }
       if (!current.beers.some(item => item.id === beer.id)) current.beers.push(beer)
       if (place.latitude != null && place.longitude != null) {
