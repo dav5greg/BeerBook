@@ -252,7 +252,7 @@ function App() {
       ...form,
       abv: form.abv === '' ? null : Number(form.abv),
       rating: Number(form.rating) || 0,
-      places: form.places.filter(p => p.name.trim()).map(p => ({ name: p.name.trim(), type: p.type || 'Altro', city: p.city.trim() || null }))
+      places: form.places.filter(p => p.name.trim()).map(p => ({ name: p.name.trim(), type: p.type || 'Altro', city: p.city.trim() || null, address: p.address || null, latitude: p.location_status === 'confirmed' ? p.latitude : null, longitude: p.location_status === 'confirmed' ? p.longitude : null, location_status: p.location_status === 'confirmed' ? 'confirmed' : 'pending' }))
     }
     if (!API_BASE || !userKey) return
     try {
@@ -824,7 +824,7 @@ function AddBeer({ form, setForm, userKey, isEditing, onBack, onSave }) {
           </button>
         </div>
         {openSections.places && <div className="form-section-body">
-          <div className="field"><span>Luoghi di acquisto</span>{form.places.map((place,index)=><PlaceLocationEditor key={index} place={place} onChange={next=>{const places=[...form.places];places[index]=next;update('places',places)}} onRemove={()=>update('places',form.places.length>1?form.places.filter((_,i)=>i!==index):[{name:'',type:'',city:''}])}/ >)}<button type="button" className="secondary-button" onClick={()=>update('places',[...form.places,{name:'',type:'',city:'',latitude:null,longitude:null,address:'',location_status:'pending'}])}>＋ Aggiungi luogo</button></div>
+          <div className="field"><span>Luoghi di acquisto</span>{form.places.map((place,index)=><PlaceLocationEditor key={index} place={place} onChange={next=>{const places=[...form.places];places[index]=next;update('places',places)}} onRemove={()=>update('places',form.places.length>1?form.places.filter((_,i)=>i!==index):[{name:'',type:'',city:''}])} />)}<button type="button" className="secondary-button" onClick={()=>update('places',[...form.places,{name:'',type:'',city:'',latitude:null,longitude:null,address:'',location_status:'pending'}])}>＋ Aggiungi luogo</button></div>
         </div>}
       </section>
 
