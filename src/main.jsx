@@ -466,11 +466,10 @@ function Places({ beers, onSelectPlace }) {
   return <section className="page places-page map-page">
     <div className="places-heading"><div><h1>Mappa</h1><p>{mapped.length} di {places.length} luoghi posizionati</p></div></div>
     <div className="beerbook-map" ref={mapElement} role="application" aria-label="Mappa dei luoghi di acquisto" />
-    {pending.length > 0 && <div className="map-review"><h2>Luoghi da verificare</h2><p>Apri la modifica di una birra associata al luogo per cercare e confermare la posizione. Le coordinate confermate vengono conservate nel database.</p>
+    {pending.length > 0 && <div className="map-review"><h2>Luoghi da verificare</h2><p>Apri la modifica di una birra associata al luogo per cercare e confermare la posizione.</p>
       {pending.map(place => <div className="map-review-place" key={place.key}><strong>{place.name}{place.city ? ' · ' + place.city : ''}</strong><button type="button" onClick={() => onSelectPlace(place.name)}>Vai alle birre associate</button></div>)}
     </div>}
     {!places.length && <div className="empty places-empty"><div>⌖</div><h3>Nessun luogo salvato</h3><p>I punti vendita associati alle tue birre compariranno qui.</p></div>}
-    <p className="map-attribution-note">Cartografia © OpenStreetMap · Geolocalizzazione tramite Photon</p>
   </section>
 }
 
