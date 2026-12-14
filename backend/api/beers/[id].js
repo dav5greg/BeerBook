@@ -1,5 +1,6 @@
 import { db, cors, json, userKey } from '../_db.js'
 import { syncPlaces } from '../beers.js'
+import { del } from '@vercel/blob'
 
 export default async function handler(req, res) {
   cors(res)
@@ -14,12 +15,15 @@ export default async function handler(req, res) {
     const id = req.query.id
 
     if (req.method === 'DELETE') {
+      const rows = await sql`SELECT photo_url FROM beers WHERE id=${id} AND user_id=${uid}`
       await sql`DELETE FROM beers WHERE id=${id} AND user_id=${uid}`
+      if (rows[0]?.photo_url) await del(rows[0].photo_url)
       return json(res, 200, { ok: true })
     }
 
     if (req.method === 'PUT') {
       const b = req.body || {}
+      const previous = await sql`SELECT photo_url FROM beers WHERE id=${id} AND user_id=${uid}`
       await sql`
         UPDATE beers SET name=${b.name}, brewery=${b.brewery || null}, country=${b.country || null}, region=${b.region || null},
         style=${b.style || null}, abv=${b.abv ?? null}, description=${b.description || null}, photo_url=${b.photo_url || null}, rating=${b.rating || 0},
@@ -28,6 +32,7 @@ export default async function handler(req, res) {
         WHERE id=${id} AND user_id=${uid}
       `
       await syncPlaces(sql, uid, id, b.places || (b.place_names || []).map(name => ({ name })))
+      if (previous[0]?.photo_url && previous[0].photo_url !== (b.photo_url || null)) await del(previous[0].photo_url)
       return json(res, 200, { ok: true })
     }
 
