@@ -846,18 +846,41 @@ function PlaceLocationEditor({ place, onChange, onRemove }) {
     setLoading(true)
     setMessage('')
     try {
-      const response = await fetch('https://photon.komoot.io/api/?limit=6&lang=it&q=' + encodeURIComponent(text))
-      if (!response.ok) throw new Error('Ricerca non disponibile')
-      const data = await response.json()
-      const options = (data.features || []).filter(f => Array.isArray(f.geometry?.coordinates) && f.geometry.coordinates.length === 2).map(f => {
-        const p = f.properties || {}
-        const label = [p.name, p.street, p.housenumber, p.postcode, p.city || p.town || p.village, p.state, p.country].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ')
-        return { label: label || text, address: [p.street, p.housenumber, p.postcode].filter(Boolean).join(' '), city: p.city || p.town || p.village || place.city || '', latitude: f.geometry.coordinates[1], longitude: f.geometry.coordinates[0] }
-      })
+      let options = []
+      let photonError = null
+      try {
+        const response = await fetch('https://photon.komoot.io/api/?limit=6&lang=it&q=' + encodeURIComponent(text))
+        if (!response.ok) throw new Error('Photon HTTP ' + response.status)
+        const data = await response.json()
+        options = (data.features || []).filter(f => Array.isArray(f.geometry?.coordinates) && f.geometry.coordinates.length === 2).map(f => {
+          const p = f.properties || {}
+          const label = [p.name, p.street, p.housenumber, p.postcode, p.city || p.town || p.village, p.state, p.country].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ')
+          return { label: label || text, address: [p.street, p.housenumber, p.postcode].filter(Boolean).join(' '), city: p.city || p.town || p.village || place.city || '', latitude: f.geometry.coordinates[1], longitude: f.geometry.coordinates[0] }
+        })
+      } catch (error) {
+        photonError = error
+      }
+
+      // Fallback provider: OpenStreetMap Nominatim, used only if Photon is unavailable or returns no matches.
+      if (!options.length) {
+        const fallbackUrl = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=it&q=' + encodeURIComponent(text)
+        const fallbackResponse = await fetch(fallbackUrl, { headers: { Accept: 'application/json' } })
+        if (!fallbackResponse.ok) throw new Error('Nominatim HTTP ' + fallbackResponse.status)
+        const fallbackData = await fallbackResponse.json()
+        options = (fallbackData || []).filter(item => Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lon))).map(item => {
+          const a = item.address || {}
+          const city = a.city || a.town || a.village || a.municipality || a.suburb || place.city || ''
+          return { label: item.display_name || text, address: [a.road, a.house_number, a.postcode].filter(Boolean).join(' '), city, latitude: Number(item.lat), longitude: Number(item.lon) }
+        })
+      }
+
       setResults(options)
       setMessage(options.length ? 'Seleziona il risultato corretto per confermare la posizione.' : 'Nessun risultato. Prova ad aggiungere indirizzo o città nella ricerca.')
-    } catch { setResults([]); setMessage('Ricerca temporaneamente non disponibile. Riprova.') }
-    finally { setLoading(false) }
+    } catch (error) {
+      console.error('Geocoding error:', error)
+      setResults([])
+      setMessage('Servizio di ricerca non raggiungibile in questo momento. Riprova tra poco.')
+    } finally { setLoading(false) }
   }
 
   useEffect(() => {
