@@ -3011,3 +3011,8 @@ main{padding:0 20px}
   }
   .place-location-search .secondary-button{width:100%}
 }
+
+ 
+/* Indicator for purchase places with confirmed map coordinates */
+.purchase-location-indicator{width:24px;height:24px;flex:0 0 24px;display:grid;place-items:center;color:#8b6a4d;margin-left:auto}
+.purchase-location-indicator svg{width:21px;height:21px;display:block}
