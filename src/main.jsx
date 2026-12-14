@@ -590,13 +590,33 @@ function BeerRow({ beer, onClick, onDelete }) {
 
 function Detail({ beer, onBack, onEdit }) {
   const [openSections, setOpenSections] = useState({ beer: true, tasting: true, places: true })
+  const [showPhoto, setShowPhoto] = useState(false)
   const toggleSection = key => setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
+
+  useEffect(() => {
+    if (!showPhoto) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') setShowPhoto(false)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [showPhoto])
 
   return <section className="page detail-page">
     <div className="detail-top"><button className="back-icon" onClick={onBack}>‹</button><button className="detail-more">•••</button></div>
     <div className="detail-sheet detail-sheet-compact">
       <div className="detail-hero-card">
-        <div className="detail-mug large" aria-hidden="true">{beer.photo_url ? <img src={beer.photo_url} alt={beer.name} /> : <Icon name="beer" />}</div>
+        {beer.photo_url
+          ? <button type="button" className="detail-mug large detail-photo-button" onClick={() => setShowPhoto(true)} aria-label="Ingrandisci foto di {beer.name}">
+              <img src={beer.photo_url} alt={beer.name} />
+              <span className="detail-photo-hint" aria-hidden="true">⌕</span>
+            </button>
+          : <div className="detail-mug large" aria-hidden="true"><Icon name="beer" /></div>}
         <div className="detail-title-copy">
           <p className="eyebrow">{beer.brewery || 'BIRRA'}</p>
           <h1>{beer.name}</h1>
@@ -651,6 +671,11 @@ function Detail({ beer, onBack, onEdit }) {
 
       <button className="primary-button full save-beer-button detail-edit-button" onClick={onEdit}>Modifica scheda</button>
     </div>
+    {showPhoto && beer.photo_url && <div className="photo-lightbox" role="dialog" aria-modal="true" aria-label={"Foto di " + beer.name} onClick={() => setShowPhoto(false)}>
+      <button type="button" className="photo-lightbox-close" onClick={() => setShowPhoto(false)} aria-label="Chiudi foto">×</button>
+      <img src={beer.photo_url} alt={beer.name} onClick={event => event.stopPropagation()} />
+      <span className="photo-lightbox-caption">{beer.name}</span>
+    </div>}
   </section>
 }
 function Tag({ text }) { return text ? <span className="tag">{text}</span> : null }
