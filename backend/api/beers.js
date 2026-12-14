@@ -37,8 +37,8 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       const rows = await sql`
-        INSERT INTO beers (user_id,name,brewery,country,region,style,abv,description,rating,notes,last_tasted_at,carbonation,to_try)
-        VALUES (${uid},${body.name},${body.brewery || null},${body.country || null},${body.region || null},${body.style || null},${body.abv ?? null},${body.description || null},${body.rating || 0},${body.notes || null},${body.last_tasted_at || null},${body.carbonation || 'Media'},${!!body.to_try})
+        INSERT INTO beers (user_id,name,brewery,country,region,style,abv,description,photo_url,rating,notes,last_tasted_at,carbonation,to_try)
+        VALUES (${uid},${body.name},${body.brewery || null},${body.country || null},${body.region || null},${body.style || null},${body.abv ?? null},${body.description || null},${body.photo_url || null},${body.rating || 0},${body.notes || null},${body.last_tasted_at || null},${body.carbonation || 'Media'},${!!body.to_try})
         RETURNING id
       `
       await syncPlaces(sql, uid, rows[0].id, body.places || (body.place_names || []).map(name => ({ name })))
