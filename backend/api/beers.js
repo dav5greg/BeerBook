@@ -74,15 +74,18 @@ export async function syncPlaces(sql, uid, beerId, places) {
     if (!name) continue
     const type = String(place?.type || 'Altro').trim() || 'Altro'
     const city = String(place?.city || '').trim() || null
+    const address = String(place?.address || '').trim() || null
+    const identityKey = [name, city || '', address || (place?.latitude != null && place?.longitude != null ? String(place.latitude) + ',' + String(place.longitude) : '')]
+      .map(value => String(value).trim().toLowerCase()).join('|')
     const geoCheck = await sql`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='purchase_places' AND column_name='latitude') AS enabled`
     const hasGeo = !!geoCheck[0]?.enabled
     const latitude = place?.location_status === 'confirmed' && place?.latitude !== null && place?.latitude !== undefined && Number.isFinite(Number(place.latitude)) ? Number(place.latitude) : null
     const longitude = place?.location_status === 'confirmed' && place?.longitude !== null && place?.longitude !== undefined && Number.isFinite(Number(place.longitude)) ? Number(place.longitude) : null
     const rows = hasGeo
       ? await sql`
-          INSERT INTO purchase_places (user_id,name,type,city,address,latitude,longitude,location_status)
-          VALUES (${uid},${name},${type},${city},${place?.address || null},${latitude},${longitude},${latitude !== null && longitude !== null ? 'confirmed' : 'pending'})
-          ON CONFLICT (user_id,name)
+          INSERT INTO purchase_places (user_id,name,type,city,address,latitude,longitude,location_status,identity_key)
+          VALUES (${uid},${name},${type},${city},${address},${latitude},${longitude},${latitude !== null && longitude !== null ? 'confirmed' : 'pending'},${identityKey})
+          ON CONFLICT (user_id,identity_key)
           DO UPDATE SET type=EXCLUDED.type, city=COALESCE(EXCLUDED.city,purchase_places.city), address=COALESCE(EXCLUDED.address,purchase_places.address), latitude=COALESCE(EXCLUDED.latitude,purchase_places.latitude), longitude=COALESCE(EXCLUDED.longitude,purchase_places.longitude), location_status=CASE WHEN EXCLUDED.location_status='confirmed' THEN 'confirmed' ELSE purchase_places.location_status END, updated_at=NOW()
           RETURNING id
         `
