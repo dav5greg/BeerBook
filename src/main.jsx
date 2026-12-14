@@ -458,8 +458,7 @@ function Places({ beers, onSelectPlace }) {
       const beerList = place.beers.map(beer => '<li>' + escapeHtml(beer.name) + '</li>').join('')
       const summary = '<strong>' + safeName + '</strong><br>' + safeCity + '<br>' + place.count + (place.count === 1 ? ' birra' : ' birre') +
         '<br><button type="button" class="map-popup-toggle" aria-expanded="false">Mostra birre</button>'
-      const details = '<strong>' + safeName + '</strong><br>' + safeCity + '<ul class="map-popup-beer-list">' + beerList + '</ul>' +
-        '<button type="button" class="map-popup-toggle" aria-expanded="true">Nascondi elenco</button>'
+      const details = '<strong>' + safeName + '</strong><br>' + safeCity + '<ul class="map-popup-beer-list">' + beerList + '</ul>'
       const marker = L.circleMarker([place.latitude, place.longitude], { radius: 9, color: '#fffaf3', weight: 3, fillColor: '#8b5e3c', fillOpacity: 1 })
       marker.bindPopup(summary)
       marker.on('popupopen', event => {
