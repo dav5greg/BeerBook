@@ -2947,7 +2947,7 @@ main{padding:0 20px}
 
 /* BeerBook purchase places map */
 .map-page{padding-top:20px}
-.beerbook-map{width:100%;height:min(68vh,620px);min-height:390px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#e8e2d9;z-index:0}
+.beerbook-map{width:100%;height:min(51vh,465px);min-height:292px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#e8e2d9;z-index:0}
 .beerbook-map .leaflet-popup-content-wrapper{border-radius:12px}
 .map-status,.map-unresolved{font-size:12px;color:var(--muted);font-weight:700;margin:12px 2px}
 .map-review{margin-top:16px;padding:15px;background:var(--cream);border:1px solid var(--line);border-radius:16px}
