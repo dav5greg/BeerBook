@@ -674,7 +674,6 @@ function Detail({ beer, onBack, onEdit }) {
     {showPhoto && beer.photo_url && <div className="photo-lightbox" style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", padding: "56px 12px 48px", background: "rgba(12,9,7,.96)", backdropFilter: "blur(8px)" }} role="dialog" aria-modal="true" aria-label={"Foto di " + beer.name} onClick={() => setShowPhoto(false)}>
       <button type="button" className="photo-lightbox-close" style={{ position: "absolute", top: "max(14px, env(safe-area-inset-top))", right: 14, width: 42, height: 42, display: "grid", placeItems: "center", border: "1px solid rgba(255,255,255,.35)", borderRadius: "50%", background: "rgba(255,255,255,.12)", color: "white", fontSize: 29, lineHeight: 1, cursor: "pointer" }} onClick={() => setShowPhoto(false)} aria-label="Chiudi foto">×</button>
       <img src={beer.photo_url} alt={beer.name} style={{ display: "block", maxWidth: "100%", maxHeight: "100%", width: "auto", height: "auto", objectFit: "contain", borderRadius: 5, boxShadow: "0 12px 50px rgba(0,0,0,.35)" }} onClick={event => event.stopPropagation()} />
-      <span className="photo-lightbox-caption" style={{ position: "absolute", left: 16, right: 64, bottom: "max(14px, env(safe-area-inset-bottom))", color: "rgba(255,255,255,.85)", textAlign: "center", fontSize: 12, fontWeight: 700 }}>{beer.name}</span>
     </div>}
   </section>
 }
