@@ -5,7 +5,7 @@ import './styles.css'
 const API_BASE = import.meta.env.VITE_API_BASE || ''
 const emptyForm = {
   name: '', brewery: '', country: '', region: '', style: '', abv: '', rating: 0,
-  description: '', notes: '', last_tasted_at: '', carbonation: '', to_try: false,
+  description: '', photo_url: '', notes: '', last_tasted_at: '', carbonation: '', to_try: false,
   places: [{ name: '', type: '', city: '' }]
 }
 
@@ -291,7 +291,7 @@ function App() {
       {screen === 'library' && <Library beers={filtered} query={query} setQuery={setQuery} filters={filters} setFilters={setFilters} sortBy={sortBy} setSortBy={setSortBy} sortDirection={sortDirection} setSortDirection={setSortDirection} showFilters={showFilters} setShowFilters={setShowFilters} onOpen={openBeer} onAdd={startAdd} onDelete={deleteBeer} />}
       {screen === 'places' && <Places beers={beers} onSelectPlace={(placeName) => { setFilters({ ...filters, place: placeName }); setQuery(''); setShowFilters(false); navigate('library') }} />}
       {screen === 'detail' && selected && <Detail beer={selected} onBack={goBack} onEdit={() => startEdit(selected)} />}
-      {screen === 'add' && <AddBeer form={form} setForm={setForm} onBack={goBack} onSave={saveBeer} />}
+      {screen === 'add' && <AddBeer form={form} setForm={setForm} userKey={userKey} onBack={goBack} onSave={saveBeer} />}
       {screen === 'settings' && <Settings userKey={userKey} displayName={displayName} saveUserKey={saveUserKey} />}
     </main>
 
@@ -500,7 +500,7 @@ function Stat({ icon, value, label }) {
 function BeerCard({ beer, onClick, onDelete, compact = false }) {
   return <article className={'beer-card ' + (compact ? 'compact-beer-card' : '')}>
     <button className="beer-card-main" onClick={onClick}>
-      <div className="beer-card-art"><span>🍺</span></div>
+      <div className="beer-card-art">{beer.photo_url ? <img src={beer.photo_url} alt="" /> : <span>🍺</span>}</div>
       <div className="beer-card-body">
         <div className="card-info-row">
           <div className="card-title-info">
@@ -576,7 +576,7 @@ function Library({ beers, query, setQuery, filters, setFilters, sortBy, setSortB
 function BeerRow({ beer, onClick, onDelete }) {
   return <div className="beer-row">
     <button className="beer-row-main" onClick={onClick}>
-      <div className="beer-list-art"><span>🍺</span></div>
+      <div className="beer-list-art">{beer.photo_url ? <img src={beer.photo_url} alt="" /> : <span>🍺</span>}</div>
       <div className="beer-info"><strong>{beer.name}</strong><span>{beer.brewery || 'Birrificio non indicato'}</span><time>{beer.last_tasted_at ? String(beer.last_tasted_at).slice(0,10).split('-').reverse().join('/') : '—'}</time></div>
       <div className="beer-row-meta">
         <small>{beer.style || 'Stile non indicato'}</small>
@@ -596,7 +596,7 @@ function Detail({ beer, onBack, onEdit }) {
     <div className="detail-top"><button className="back-icon" onClick={onBack}>‹</button><button className="detail-more">•••</button></div>
     <div className="detail-sheet detail-sheet-compact">
       <div className="detail-hero-card">
-        <div className="detail-mug large" aria-hidden="true"><Icon name="beer" /></div>
+        <div className="detail-mug large" aria-hidden="true">{beer.photo_url ? <img src={beer.photo_url} alt={beer.name} /> : <Icon name="beer" />}</div>
         <div className="detail-title-copy">
           <p className="eyebrow">{beer.brewery || 'BIRRA'}</p>
           <h1>{beer.name}</h1>
@@ -655,8 +655,45 @@ function Detail({ beer, onBack, onEdit }) {
 }
 function Tag({ text }) { return text ? <span className="tag">{text}</span> : null }
 
-function AddBeer({ form, setForm, onBack, onSave }) {
+function AddBeer({ form, setForm, userKey, onBack, onSave }) {
   const update = (key, value) => setForm({ ...form, [key]: value })
+  const [photoUploading, setPhotoUploading] = useState(false)
+  const [photoError, setPhotoError] = useState('')
+  async function uploadPhoto(file) {
+    if (!file) return
+    if (!file.type.startsWith('image/')) { setPhotoError('Seleziona un file immagine.'); return }
+    setPhotoError('')
+    setPhotoUploading(true)
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result)
+        reader.onerror = reject
+        reader.readAsDataURL(file)
+      })
+      const image = new Image()
+      image.src = dataUrl
+      await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject })
+      const canvas = document.createElement('canvas')
+      const scale = Math.min(1, 1400 / Math.max(image.width, image.height))
+      canvas.width = Math.round(image.width * scale)
+      canvas.height = Math.round(image.height * scale)
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+      const compressed = canvas.toDataURL('image/jpeg', 0.82)
+      const response = await fetch(API_BASE + '/api/upload-photo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-user-key': userKey },
+        body: JSON.stringify({ data: compressed.split(',')[1], contentType: 'image/jpeg', fileName: file.name || 'beer' })
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.error || 'Caricamento non riuscito.')
+      update('photo_url', result.url)
+    } catch (error) {
+      setPhotoError(error.message || 'Impossibile caricare la foto.')
+    } finally {
+      setPhotoUploading(false)
+    }
+  }
   const [openSections, setOpenSections] = useState({ beer: true, tasting: true, places: true })
 
   const toggleSection = key => setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
@@ -682,6 +719,12 @@ function AddBeer({ form, setForm, onBack, onSave }) {
           <Field label="Birrificio"><input value={form.brewery} onChange={e => update('brewery', e.target.value)} placeholder="Birrificio Pedavena" /></Field>
           <div className="two-cols"><Field label="Paese"><PlaceAutocomplete mode="country" value={form.country} placeholder="Country" onSelect={place => update('country', place.country || place.name)} /></Field><Field label="Stile"><select className="style-select" value={form.style} onChange={e => update('style', e.target.value)}><option value="" disabled hidden>Seleziona stile</option><option>Lager</option><option>Pils</option><option>Ale</option><option>Blanche</option><option>Belga</option><option>Rossa</option><option>Sour</option><option>Stout</option><option>Altro</option></select></Field></div>
           <Field label="Gradazione alcolica"><div className="abv-input-wrap"><input type="number" step="0.1" min="0" value={form.abv} onChange={e => update('abv', e.target.value)} placeholder="5" /><span>%</span></div></Field>
+          <Field label="Foto birra">
+            {form.photo_url && <div className="beer-photo-preview"><img src={form.photo_url} alt="Foto della birra" /><button type="button" className="secondary-button" onClick={() => update('photo_url', '')}>Rimuovi foto</button></div>}
+            <input type="file" accept="image/*" capture="environment" disabled={photoUploading} onChange={e => uploadPhoto(e.target.files?.[0])} />
+            {photoUploading && <small>Caricamento foto…</small>}
+            {photoError && <small className="photo-upload-error">{photoError}</small>}
+          </Field>
         </div>}
       </section>
 
