@@ -686,7 +686,7 @@ function Detail({ beer, onBack, onEdit }) {
             const da = a.created_at ? new Date(a.created_at).getTime() : Number.MAX_SAFE_INTEGER
             const db = b.created_at ? new Date(b.created_at).getTime() : Number.MAX_SAFE_INTEGER
             return da - db
-          }).map((p,i)=><div className="purchase-row large-purchase-row" key={i}><span className="purchase-icon">🛒</span><div><b>{p.name}</b><small>{p.type} · {p.city || 'Città non indicata'}</small></div></div>) : <p className="muted">Nessun luogo di acquisto.</p>}
+          }).map((p,i)=><div className="purchase-row large-purchase-row" key={i}><span className="purchase-icon">🛒</span><div><b>{p.name}</b><small>{p.type} · {p.city || 'Città non indicata'}</small></div>{p.location_status === 'confirmed' && p.latitude !== null && p.latitude !== undefined && p.longitude !== null && p.longitude !== undefined && Number.isFinite(Number(p.latitude)) && Number.isFinite(Number(p.longitude)) && <span className="purchase-location-indicator" title="Coordinate disponibili" aria-label="Coordinate disponibili"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>}</div>) : <p className="muted">Nessun luogo di acquisto.</p>}
         </div>}
       </section>
 
