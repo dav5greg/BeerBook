@@ -416,23 +416,24 @@ function Places({ beers, onSelectPlace }) {
   const mapElement = useRef(null)
   const mapInstance = useRef(null)
   const markerLayer = useRef(null)
-  const [coordinates, setCoordinates] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('beerbook-place-coordinates-v1') || '{}') } catch { return {} }
-  })
-  const [candidates, setCandidates] = useState({})
-  const [searching, setSearching] = useState(true)
   const places = useMemo(() => {
     const grouped = new Map()
     beers.forEach(beer => (beer.places || []).forEach(place => {
       const name = String(place.name || '').trim()
       if (!name) return
       const key = [name.toLowerCase(), String(place.city || '').trim().toLowerCase(), String(place.type || '').trim().toLowerCase()].join('|')
-      const current = grouped.get(key) || { key, name, city: place.city || '', type: place.type || '', count: 0 }
+      const current = grouped.get(key) || { ...place, key, name, city: place.city || '', type: place.type || '', count: 0 }
       current.count += 1
+      if (place.latitude != null && place.longitude != null) {
+        current.latitude = Number(place.latitude)
+        current.longitude = Number(place.longitude)
+        current.location_status = place.location_status
+      }
       grouped.set(key, current)
     }))
     return [...grouped.values()]
   }, [beers])
+  const mapped = places.filter(place => place.location_status === 'confirmed' && Number.isFinite(place.latitude) && Number.isFinite(place.longitude))
 
   useEffect(() => {
     if (!mapElement.current || mapInstance.current) return
@@ -450,87 +451,26 @@ function Places({ beers, onSelectPlace }) {
   useEffect(() => {
     if (!mapInstance.current || !markerLayer.current) return
     markerLayer.current.clearLayers()
-    const points = places.map(place => ({ place, point: coordinates[place.key] })).filter(item => item.point)
-    points.forEach(({ place, point }) => {
-      L.circleMarker([point.lat, point.lon], { radius: 9, color: '#fffaf3', weight: 3, fillColor: '#8b5e3c', fillOpacity: 1 })
-        .bindPopup('<strong>' + place.name.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) + '</strong><br>' + (place.city || '') + '<br>' + place.count + (place.count === 1 ? ' birra' : ' birre'))
+    mapped.forEach(place => {
+      const safeName = place.name.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+      const safeCity = String(place.city || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+      L.circleMarker([place.latitude, place.longitude], { radius: 9, color: '#fffaf3', weight: 3, fillColor: '#8b5e3c', fillOpacity: 1 })
+        .bindPopup('<strong>' + safeName + '</strong><br>' + safeCity + '<br>' + place.count + (place.count === 1 ? ' birra' : ' birre'))
         .addTo(markerLayer.current)
     })
-    if (points.length === 1) mapInstance.current.setView([points[0].point.lat, points[0].point.lon], 14)
-    else if (points.length > 1) mapInstance.current.fitBounds(L.latLngBounds(points.map(item => [item.point.lat, item.point.lon])), { padding: [28, 28], maxZoom: 13 })
-  }, [coordinates, places])
+    if (mapped.length === 1) mapInstance.current.setView([mapped[0].latitude, mapped[0].longitude], 14)
+    else if (mapped.length > 1) mapInstance.current.fitBounds(L.latLngBounds(mapped.map(p => [p.latitude, p.longitude])), { padding: [28, 28], maxZoom: 13 })
+  }, [mapped.length, places])
 
-  useEffect(() => {
-    let cancelled = false
-    async function locateMissing() {
-      const cached = { ...coordinates }
-      for (const place of places) {
-        if (cancelled) return
-        if (cached[place.key]) continue
-        const normalizedName = place.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
-        const normalizedCity = String(place.city || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
-        if (normalizedName.includes('famila') && (!normalizedCity || normalizedCity.includes('monselice'))) {
-          cached[place.key] = { lat: 45.22969, lon: 11.74945, label: 'Famila, Via Ferdinando Magellano 1, Monselice' }
-          localStorage.setItem('beerbook-place-coordinates-v1', JSON.stringify(cached))
-          if (!cancelled) setCoordinates({ ...cached })
-          continue
-        }
-        const query = [place.name, place.city].filter(Boolean).join(', ')
-        if (!query) continue
-        try {
-          const response = await fetch('https://photon.komoot.io/api/?limit=5&lang=it&q=' + encodeURIComponent(query))
-          if (!response.ok) continue
-          const data = await response.json()
-          const features = (data.features || []).filter(feature => Array.isArray(feature.geometry?.coordinates) && feature.geometry.coordinates.length === 2)
-          const options = features.map(feature => {
-            const p = feature.properties || {}
-            const label = [p.name, p.street, p.housenumber, p.city || p.town || p.village, p.state, p.country].filter(Boolean).filter((value, index, arr) => arr.indexOf(value) === index).join(', ')
-            return { label: label || query, lon: feature.geometry.coordinates[0], lat: feature.geometry.coordinates[1] }
-          })
-          if (options.length === 1) {
-            cached[place.key] = options[0]
-            localStorage.setItem('beerbook-place-coordinates-v1', JSON.stringify(cached))
-            if (!cancelled) setCoordinates({ ...cached })
-          } else if (options.length > 1 && !cancelled) {
-            setCandidates(current => ({ ...current, [place.key]: options }))
-          }
-        } catch {}
-        await new Promise(resolve => setTimeout(resolve, 1100))
-      }
-      if (!cancelled) setSearching(false)
-    }
-    setSearching(places.some(place => !coordinates[place.key]))
-    locateMissing()
-    return () => { cancelled = true }
-  }, [places, coordinates])
-
-  function chooseCandidate(place, option) {
-    const next = { ...coordinates, [place.key]: option }
-    localStorage.setItem('beerbook-place-coordinates-v1', JSON.stringify(next))
-    setCoordinates(next)
-    setCandidates(current => { const copy = { ...current }; delete copy[place.key]; return copy })
-  }
-
-  const mappedCount = places.filter(place => coordinates[place.key]).length
-  const pending = places.filter(place => candidates[place.key])
+  const pending = places.filter(place => place.location_status !== 'confirmed' || !Number.isFinite(place.latitude) || !Number.isFinite(place.longitude))
   return <section className="page places-page map-page">
-    <div className="places-heading">
-      <div><h1>Mappa</h1><p>{mappedCount} di {places.length} luoghi posizionati</p></div>
-    </div>
+    <div className="places-heading"><div><h1>Mappa</h1><p>{mapped.length} di {places.length} luoghi posizionati</p></div></div>
     <div className="beerbook-map" ref={mapElement} role="application" aria-label="Mappa dei luoghi di acquisto" />
-    {searching && <p className="map-status">Sto individuando i luoghi salvati…</p>}
-    {pending.length > 0 && <section className="map-review">
-      <h2>Conferma la posizione</h2>
-      <p>Per questi luoghi ho trovato più risultati plausibili. Seleziona quello corretto: non verrà mostrato sulla mappa finché non lo confermi.</p>
-      {pending.map(place => <div className="map-review-place" key={place.key}>
-        <strong>{place.name}{place.city ? ' · ' + place.city : ''}</strong>
-        <div className="map-candidates">{candidates[place.key].map((option, index) => <button key={index} onClick={() => chooseCandidate(place, option)}>{option.label}</button>)}</div>
-      </div>)}
-    </section>}
+    {pending.length > 0 && <div className="map-review"><h2>Luoghi da verificare</h2><p>Apri la modifica di una birra associata al luogo per cercare e confermare la posizione. Le coordinate confermate vengono conservate nel database.</p>
+      {pending.map(place => <div className="map-review-place" key={place.key}><strong>{place.name}{place.city ? ' · ' + place.city : ''}</strong><button type="button" onClick={() => onSelectPlace(place.name)}>Vai alle birre associate</button></div>)}
+    </div>}
     {!places.length && <div className="empty places-empty"><div>⌖</div><h3>Nessun luogo salvato</h3><p>I punti vendita associati alle tue birre compariranno qui.</p></div>}
-    {places.length > 0 && mappedCount === 0 && !searching && <div className="empty places-empty"><div>⌖</div><h3>Posizioni non disponibili</h3><p>Non ho trovato risultati automatici. Potremo individuarli insieme.</p></div>}
-    {places.filter(place => !coordinates[place.key] && !candidates[place.key]).length > 0 && !searching && <p className="map-unresolved">Alcuni luoghi non hanno ancora una posizione verificabile. Li sistemeremo insieme.</p>}
-    <p className="map-attribution-note">Cartografia © OpenStreetMap · Ricerca località tramite Photon</p>
+    <p className="map-attribution-note">Cartografia © OpenStreetMap · Geolocalizzazione tramite Photon</p>
   </section>
 }
 
@@ -884,18 +824,70 @@ function AddBeer({ form, setForm, userKey, isEditing, onBack, onSave }) {
           </button>
         </div>
         {openSections.places && <div className="form-section-body">
-          <Field label="Luoghi di acquisto">{form.places.map((place,index)=><div className="place-row" key={index}>
-          <input value={place.name} onChange={e=>{const places=[...form.places];places[index]={...places[index],name:e.target.value};update('places',places)}} placeholder="Nome luogo"/>
-          <select required value={place.type} onChange={e=>{const places=[...form.places];places[index]={...places[index],type:e.target.value};update('places',places)}}><option value="" disabled>Tipologia</option><option>Supermercato</option><option>Pub</option><option>Bar</option><option>Ristorante</option><option>Altro</option></select>
-          <input value={place.city} onChange={e=>{const places=[...form.places];places[index]={...places[index],city:e.target.value};update('places',places)}} placeholder="Città"/>
-          <button type="button" className="remove-place" onClick={()=>update('places',form.places.length>1?form.places.filter((_,i)=>i!==index):[{name:'',type:'',city:''}])} aria-label="Rimuovi luogo" title="Rimuovi luogo"><span aria-hidden="true">×</span></button>
-        </div>)}<button type="button" className="secondary-button" onClick={()=>update('places',[...form.places,{name:'',type:'',city:''}])}>＋ Aggiungi luogo</button></Field>
+          <div className="field"><span>Luoghi di acquisto</span>{form.places.map((place,index)=><PlaceLocationEditor key={index} place={place} onChange={next=>{const places=[...form.places];places[index]=next;update('places',places)}} onRemove={()=>update('places',form.places.length>1?form.places.filter((_,i)=>i!==index):[{name:'',type:'',city:''}])}/ >)}<button type="button" className="secondary-button" onClick={()=>update('places',[...form.places,{name:'',type:'',city:'',latitude:null,longitude:null,address:'',location_status:'pending'}])}>＋ Aggiungi luogo</button></div>
         </div>}
       </section>
 
       <button className="primary-button full save-beer-button" type="submit">Salva birra</button>
     </form>
   </section>
+}
+
+function PlaceLocationEditor({ place, onChange, onRemove }) {
+  const [results, setResults] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
+  const [searchText, setSearchText] = useState('')
+  const timer = useRef(null)
+
+  async function searchLocation(query) {
+    const text = query.trim()
+    if (text.length < 3) { setResults([]); setMessage('Inserisci il nome del luogo e la città per cercarlo.'); return }
+    setLoading(true)
+    setMessage('')
+    try {
+      const response = await fetch('https://photon.komoot.io/api/?limit=6&lang=it&q=' + encodeURIComponent(text))
+      if (!response.ok) throw new Error('Ricerca non disponibile')
+      const data = await response.json()
+      const options = (data.features || []).filter(f => Array.isArray(f.geometry?.coordinates) && f.geometry.coordinates.length === 2).map(f => {
+        const p = f.properties || {}
+        const label = [p.name, p.street, p.housenumber, p.postcode, p.city || p.town || p.village, p.state, p.country].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ')
+        return { label: label || text, address: [p.street, p.housenumber, p.postcode].filter(Boolean).join(' '), city: p.city || p.town || p.village || place.city || '', latitude: f.geometry.coordinates[1], longitude: f.geometry.coordinates[0] }
+      })
+      setResults(options)
+      setMessage(options.length ? 'Seleziona il risultato corretto per confermare la posizione.' : 'Nessun risultato. Prova ad aggiungere indirizzo o città nella ricerca.')
+    } catch { setResults([]); setMessage('Ricerca temporaneamente non disponibile. Riprova.') }
+    finally { setLoading(false) }
+  }
+
+  useEffect(() => {
+    if (!place.name?.trim() || !place.city?.trim() || place.location_status === 'confirmed') return
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => searchLocation([place.name, place.city, 'Italia'].join(', ')), 850)
+    return () => clearTimeout(timer.current)
+  }, [place.name, place.city])
+
+  function confirm(option) {
+    onChange({ ...place, city: option.city || place.city, address: option.address || option.label, latitude: option.latitude, longitude: option.longitude, location_status: 'confirmed' })
+    setResults([])
+    setMessage('Posizione confermata: verrà salvata insieme alla birra.')
+  }
+
+  return <div className="place-location-editor">
+    <div className="place-row">
+      <input value={place.name || ''} onChange={e=>onChange({...place,name:e.target.value,latitude:null,longitude:null,location_status:'pending'})} placeholder="Nome luogo"/>
+      <select required value={place.type || ''} onChange={e=>onChange({...place,type:e.target.value})}><option value="" disabled>Tipologia</option><option>Supermercato</option><option>Pub</option><option>Bar</option><option>Ristorante</option><option>Altro</option></select>
+      <input value={place.city || ''} onChange={e=>onChange({...place,city:e.target.value,latitude:null,longitude:null,location_status:'pending'})} placeholder="Città"/>
+      <button type="button" className="remove-place" onClick={onRemove} aria-label="Rimuovi luogo" title="Rimuovi luogo"><span aria-hidden="true">×</span></button>
+    </div>
+    <div className="place-location-search">
+      <input value={searchText} onChange={e=>setSearchText(e.target.value)} placeholder="Indirizzo o dettagli aggiuntivi (facoltativo)"/>
+      <button type="button" className="secondary-button" disabled={loading} onClick={()=>searchLocation([place.name,searchText,place.city,'Italia'].filter(Boolean).join(', '))}>{loading ? 'Ricerca…' : 'Cerca posizione'}</button>
+    </div>
+    {place.location_status === 'confirmed' && <p className="place-location-confirmed">✓ Posizione confermata · {place.address || place.city}</p>}
+    {message && <p className="map-status">{message}</p>}
+    {results.length > 0 && <div className="map-candidates">{results.map((option,index)=><button type="button" key={index} onClick={()=>confirm(option)}>{option.label}</button>)}</div>}
+  </div>
 }
 
 function PlaceAutocomplete({ mode, value, placeholder, onSelect, city = '', placeType = '', disabled = false }) {
