@@ -741,7 +741,7 @@ function AddBeer({ form, setForm, userKey, isEditing, onBack, onSave }) {
           <Field label="Birrificio"><input value={form.brewery} onChange={e => update('brewery', e.target.value)} placeholder="Birrificio Pedavena" /></Field>
           <div className="two-cols"><Field label="Paese"><PlaceAutocomplete mode="country" value={form.country} placeholder="Country" onSelect={place => update('country', place.country || place.name)} /></Field><Field label="Stile"><select className="style-select" value={form.style} onChange={e => update('style', e.target.value)}><option value="" disabled hidden>Seleziona stile</option><option>Lager</option><option>Pils</option><option>Ale</option><option>Blanche</option><option>Belga</option><option>Rossa</option><option>Sour</option><option>Stout</option><option>Altro</option></select></Field></div>
           <Field label="Gradazione alcolica"><div className="abv-input-wrap"><input type="number" step="0.1" min="0" value={form.abv} onChange={e => update('abv', e.target.value)} placeholder="5" /><span>%</span></div></Field>
-          <Field label="Foto birra">
+          <div className="field"><span>Foto birra</span>
             {form.photo_url && <div className="beer-photo-preview"><img src={form.photo_url} alt="Foto della birra" /><button type="button" className="secondary-button" disabled={photoUploading} onClick={removePhoto}>Elimina foto</button></div>}
             <div className="photo-source-actions">
               <button type="button" className="secondary-button" disabled={photoUploading} onClick={() => cameraInput.current?.click()}>Scatta una foto</button>
@@ -751,7 +751,7 @@ function AddBeer({ form, setForm, userKey, isEditing, onBack, onSave }) {
             <input ref={galleryInput} className="photo-file-input" type="file" accept="image/*" disabled={photoUploading} onChange={e => { uploadPhoto(e.target.files?.[0]); e.target.value = '' }} />
             {photoUploading && <small>Operazione sulla foto…</small>}
             {photoError && <small className="photo-upload-error">{photoError}</small>}
-          </Field>
+          </div>
         </div>}
       </section>
 
@@ -883,7 +883,7 @@ function PlaceAutocomplete({ mode, value, placeholder, onSelect, city = '', plac
     </div>}
   </div>
 }
-function Field({ label, children }) { return <div className="field"><span>{label}</span>{children}</div> }
+function Field({ label, children }) { return <label className="field"><span>{label}</span>{children}</label> }
 
 function Onboarding({ onRegister, onEnter }) {
   const [mode, setMode] = useState('create')
