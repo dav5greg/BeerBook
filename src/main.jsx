@@ -612,9 +612,9 @@ function Detail({ beer, onBack, onEdit }) {
     <div className="detail-sheet detail-sheet-compact">
       <div className="detail-hero-card">
         {beer.photo_url
-          ? <button type="button" className="detail-mug large detail-photo-button" onClick={() => setShowPhoto(true)} aria-label="Ingrandisci foto di {beer.name}">
+          ? <button type="button" className="detail-mug large detail-photo-button" style={{ position: "relative", display: "block", flex: "0 0 auto", padding: 0, border: 0, cursor: "zoom-in", overflow: "hidden" }} onClick={() => setShowPhoto(true)} aria-label={"Ingrandisci foto di " + beer.name}>
               <img src={beer.photo_url} alt={beer.name} />
-              <span className="detail-photo-hint" aria-hidden="true">⌕</span>
+              <span className="detail-photo-hint" style={{ position: "absolute", right: 5, bottom: 5, width: 24, height: 24, display: "grid", placeItems: "center", borderRadius: "50%", background: "rgba(35,24,17,.68)", color: "white", fontSize: 19, lineHeight: 1 }} aria-hidden="true">⌕</span>
             </button>
           : <div className="detail-mug large" aria-hidden="true"><Icon name="beer" /></div>}
         <div className="detail-title-copy">
@@ -671,10 +671,10 @@ function Detail({ beer, onBack, onEdit }) {
 
       <button className="primary-button full save-beer-button detail-edit-button" onClick={onEdit}>Modifica scheda</button>
     </div>
-    {showPhoto && beer.photo_url && <div className="photo-lightbox" role="dialog" aria-modal="true" aria-label={"Foto di " + beer.name} onClick={() => setShowPhoto(false)}>
-      <button type="button" className="photo-lightbox-close" onClick={() => setShowPhoto(false)} aria-label="Chiudi foto">×</button>
-      <img src={beer.photo_url} alt={beer.name} onClick={event => event.stopPropagation()} />
-      <span className="photo-lightbox-caption">{beer.name}</span>
+    {showPhoto && beer.photo_url && <div className="photo-lightbox" style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", padding: "56px 12px 48px", background: "rgba(12,9,7,.96)", backdropFilter: "blur(8px)" }} role="dialog" aria-modal="true" aria-label={"Foto di " + beer.name} onClick={() => setShowPhoto(false)}>
+      <button type="button" className="photo-lightbox-close" style={{ position: "absolute", top: "max(14px, env(safe-area-inset-top))", right: 14, width: 42, height: 42, display: "grid", placeItems: "center", border: "1px solid rgba(255,255,255,.35)", borderRadius: "50%", background: "rgba(255,255,255,.12)", color: "white", fontSize: 29, lineHeight: 1, cursor: "pointer" }} onClick={() => setShowPhoto(false)} aria-label="Chiudi foto">×</button>
+      <img src={beer.photo_url} alt={beer.name} style={{ display: "block", maxWidth: "100%", maxHeight: "100%", width: "auto", height: "auto", objectFit: "contain", borderRadius: 5, boxShadow: "0 12px 50px rgba(0,0,0,.35)" }} onClick={event => event.stopPropagation()} />
+      <span className="photo-lightbox-caption" style={{ position: "absolute", left: 16, right: 64, bottom: "max(14px, env(safe-area-inset-bottom))", color: "rgba(255,255,255,.85)", textAlign: "center", fontSize: 12, fontWeight: 700 }}>{beer.name}</span>
     </div>}
   </section>
 }
