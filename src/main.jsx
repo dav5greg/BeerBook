@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 
@@ -659,6 +659,27 @@ function AddBeer({ form, setForm, userKey, onBack, onSave }) {
   const update = (key, value) => setForm({ ...form, [key]: value })
   const [photoUploading, setPhotoUploading] = useState(false)
   const [photoError, setPhotoError] = useState('')
+  const cameraInput = useRef(null)
+  const galleryInput = useRef(null)
+  async function removePhoto() {
+    if (!form.photo_url) return
+    setPhotoError('')
+    setPhotoUploading(true)
+    try {
+      const response = await fetch(API_BASE + '/api/upload-photo', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', 'x-user-key': userKey },
+        body: JSON.stringify({ url: form.photo_url })
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.error || 'Eliminazione foto non riuscita.')
+      update('photo_url', '')
+    } catch (error) {
+      setPhotoError(error.message || 'Impossibile eliminare la foto.')
+    } finally {
+      setPhotoUploading(false)
+    }
+  }
   async function uploadPhoto(file) {
     if (!file) return
     if (!file.type.startsWith('image/')) { setPhotoError('Seleziona un file immagine.'); return }
@@ -720,9 +741,14 @@ function AddBeer({ form, setForm, userKey, onBack, onSave }) {
           <div className="two-cols"><Field label="Paese"><PlaceAutocomplete mode="country" value={form.country} placeholder="Country" onSelect={place => update('country', place.country || place.name)} /></Field><Field label="Stile"><select className="style-select" value={form.style} onChange={e => update('style', e.target.value)}><option value="" disabled hidden>Seleziona stile</option><option>Lager</option><option>Pils</option><option>Ale</option><option>Blanche</option><option>Belga</option><option>Rossa</option><option>Sour</option><option>Stout</option><option>Altro</option></select></Field></div>
           <Field label="Gradazione alcolica"><div className="abv-input-wrap"><input type="number" step="0.1" min="0" value={form.abv} onChange={e => update('abv', e.target.value)} placeholder="5" /><span>%</span></div></Field>
           <Field label="Foto birra">
-            {form.photo_url && <div className="beer-photo-preview"><img src={form.photo_url} alt="Foto della birra" /><button type="button" className="secondary-button" onClick={() => update('photo_url', '')}>Rimuovi foto</button></div>}
-            <input type="file" accept="image/*" capture="environment" disabled={photoUploading} onChange={e => uploadPhoto(e.target.files?.[0])} />
-            {photoUploading && <small>Caricamento foto…</small>}
+            {form.photo_url && <div className="beer-photo-preview"><img src={form.photo_url} alt="Foto della birra" /><button type="button" className="secondary-button" disabled={photoUploading} onClick={removePhoto}>Elimina foto</button></div>}
+            <div className="photo-source-actions">
+              <button type="button" className="secondary-button" disabled={photoUploading} onClick={() => cameraInput.current?.click()}>Scatta una foto</button>
+              <button type="button" className="secondary-button" disabled={photoUploading} onClick={() => galleryInput.current?.click()}>Scegli dalla galleria</button>
+            </div>
+            <input ref={cameraInput} className="photo-file-input" type="file" accept="image/*" capture="environment" disabled={photoUploading} onChange={e => { uploadPhoto(e.target.files?.[0]); e.target.value = '' }} />
+            <input ref={galleryInput} className="photo-file-input" type="file" accept="image/*" disabled={photoUploading} onChange={e => { uploadPhoto(e.target.files?.[0]); e.target.value = '' }} />
+            {photoUploading && <small>Operazione sulla foto…</small>}
             {photoError && <small className="photo-upload-error">{photoError}</small>}
           </Field>
         </div>}
