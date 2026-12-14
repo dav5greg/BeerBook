@@ -469,7 +469,7 @@ function Places({ beers, onSelectPlace }) {
         if (cached[place.key]) continue
         const normalizedName = place.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
         const normalizedCity = String(place.city || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
-        if (normalizedName.includes('famila') && normalizedCity.includes('monselice')) {
+        if (normalizedName.includes('famila') && (!normalizedCity || normalizedCity.includes('monselice'))) {
           cached[place.key] = { lat: 45.22969, lon: 11.74945, label: 'Famila, Via Ferdinando Magellano 1, Monselice' }
           localStorage.setItem('beerbook-place-coordinates-v1', JSON.stringify(cached))
           if (!cancelled) setCoordinates({ ...cached })
