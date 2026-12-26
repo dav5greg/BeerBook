@@ -902,7 +902,7 @@ function PlaceLocationEditor({ place, onChange, onRemove }) {
   return <div className="place-location-editor">
     <div className="place-row">
       <input value={place.name || ''} onChange={e=>onChange({...place,name:e.target.value,latitude:null,longitude:null,location_status:'pending'})} placeholder="Nome luogo"/>
-      <select required value={place.type || ''} onChange={e=>onChange({...place,type:e.target.value})}><option value="" disabled>Tipologia</option><option>Supermercato</option><option>Pub</option><option>Bar</option><option>Ristorante</option><option>Altro</option></select>
+      <select value={place.type || ''} onChange={e=>onChange({...place,type:e.target.value})}><option value="">Tipologia</option><option>Supermercato</option><option>Pub</option><option>Bar</option><option>Ristorante</option><option>Altro</option></select>
       <input value={place.city || ''} onChange={e=>onChange({...place,city:e.target.value,latitude:null,longitude:null,location_status:'pending'})} placeholder="Città"/>
       <input value={searchText} onChange={e=>setSearchText(e.target.value)} placeholder="Indirizzo (facoltativo)"/>
       <button type="button" className="remove-place" onClick={onRemove} aria-label="Rimuovi luogo" title="Rimuovi luogo"><span aria-hidden="true">×</span></button>
