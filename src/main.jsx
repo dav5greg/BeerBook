@@ -34,12 +34,17 @@ function App() {
   const previousScreenRef = useRef(screen)
 
   useEffect(() => {
-    if (screen === 'pairings' && previousScreenRef.current === 'detail') {
-      const frame = requestAnimationFrame(() => window.scrollTo(0, pairingScrollRef.current))
-      previousScreenRef.current = screen
+    const previousScreen = previousScreenRef.current
+    previousScreenRef.current = screen
+
+    if (screen === 'detail' && previousScreen === 'pairings') {
+      const frame = requestAnimationFrame(() => window.scrollTo(0, 0))
       return () => cancelAnimationFrame(frame)
     }
-    previousScreenRef.current = screen
+    if (screen === 'pairings' && previousScreen === 'detail') {
+      const frame = requestAnimationFrame(() => window.scrollTo(0, pairingScrollRef.current))
+      return () => cancelAnimationFrame(frame)
+    }
   }, [screen])
 
   function openPairings(style = '') {
