@@ -378,7 +378,7 @@ function Icon({ name }) {
 
   if (name === 'back') {
     return <svg className="back-icon-svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M15.5 5.5 9 12l6.5 6.5"/><path d="M9 12h6.5"/>
+      <path d="M12 5.5 5.5 12 12 18.5"/><path d="M5.5 12h13"/>
     </svg>
   }
 
