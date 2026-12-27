@@ -323,7 +323,7 @@ function App() {
       {screen === 'places' && <Places beers={beers} onSelectPlace={(placeName) => { setFilters({ ...filters, place: placeName }); setQuery(''); setShowFilters(false); navigate('library') }} />}
       {screen === 'detail' && selected && <Detail beer={selected} onBack={goBack} onEdit={() => startEdit(selected)} onPairings={() => openPairings(selected.style)} />}
       {screen === 'add' && <AddBeer form={form} setForm={setForm} userKey={userKey} isEditing={!!selected} onBack={goBack} onSave={saveBeer} />}
-      <div hidden={screen !== 'pairings'} style={screen !== 'pairings' ? {display:'none'} : undefined}><Pairings key={pairingViewKey} beers={beers} initialStyle={pairingInitialStyle} onOpenBeer={openBeer} /></div>
+      <div hidden={screen !== 'pairings'} style={screen !== 'pairings' ? {display:'none'} : undefined}><Pairings key={pairingViewKey} beers={beers} initialStyle={pairingInitialStyle} onOpenBeer={openBeer} onDeleteBeer={deleteBeer} /></div>
       {screen === 'profile' && <Settings userKey={userKey} displayName={displayName} saveUserKey={saveUserKey} onExit={() => setShowExitConfirm(true)} />}
     </main>
 
