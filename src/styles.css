@@ -3016,3 +3016,36 @@ main{padding:0 20px}
 /* Indicator for purchase places with confirmed map coordinates */
 .purchase-location-indicator{width:24px;height:24px;flex:0 0 24px;display:grid;place-items:center;color:#8b6a4d;margin-left:auto}
 .purchase-location-indicator svg{width:21px;height:21px;display:block}
+
+
+/* Food and beer pairings */
+.pairing-page .library-heading p{margin:0;color:var(--muted);font-size:14px}
+.pairing-entry{display:grid;gap:12px;margin:22px 0}
+.pairing-entry-card{display:flex;align-items:center;gap:14px;width:100%;padding:17px;border:1px solid var(--line);border-radius:18px;background:var(--cream);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.pairing-entry-card>span:nth-child(2){flex:1}
+.pairing-entry-card strong,.pairing-entry-card small{display:block}
+.pairing-entry-card small{margin-top:5px;color:var(--muted);line-height:1.45}
+.pairing-entry-icon{font-size:28px;flex:none}
+.pairing-entry-card>span:last-child{font-size:25px;color:var(--amber)}
+.pairing-mode-switch{display:flex;gap:6px;padding:4px;background:#eee1d1;border-radius:14px;margin:20px 0}
+.pairing-mode-switch button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;padding:11px 6px;border-radius:11px;cursor:pointer}
+.pairing-mode-switch button[aria-pressed=true]{background:var(--cream);color:var(--ink);box-shadow:0 1px 3px #4d321b20}
+.pairing-search{margin:16px 0}
+.pairing-options{display:grid;gap:7px;margin:12px 0}
+.pairing-options button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:13px;background:var(--cream);color:var(--ink);font:inherit;font-weight:650;padding:13px 15px;cursor:pointer}
+.pairing-options button>span:last-child{font-size:22px;color:var(--amber)}
+.pairing-options button small{display:block;font-size:11px;font-weight:400;color:var(--muted);margin-top:3px}
+.pairing-results h2{margin:22px 0 8px;font-size:27px}
+.pairing-results h3{margin:22px 0 10px;font-size:17px}
+.pairing-results>p,.pairing-result-card p,.pairing-examples p{font-size:14px;line-height:1.5;color:var(--muted)}
+.pairing-result-card{border:1px solid var(--line);border-radius:15px;background:var(--cream);padding:14px 15px;margin-bottom:8px}
+.pairing-result-card h4{margin:0;font-size:16px}
+.pairing-result-card p{margin:6px 0}
+.pairing-result-card small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:6px}
+.pairing-result-card .pairing-owned-label{color:var(--green);font-weight:700}
+.pairing-owned-toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--amber);margin:14px 0}
+.pairing-owned-toggle input{accent-color:var(--amber)}
+.pairing-examples{padding:1px 15px 10px;border-radius:15px;background:#efe2d3}
+.pairing-disclaimer{margin:24px 2px 0;color:var(--muted);font-size:11px;line-height:1.4}
+.pairing-detail-link small{display:block;color:var(--muted);margin-top:8px}
+.profile-exit-button{margin-top:16px;width:100%;color:var(--red)}
