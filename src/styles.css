@@ -3079,3 +3079,5 @@ main{padding:0 20px}
   border-color:#cbb39c;
   box-shadow:0 2px 8px rgba(77,45,25,.04);
 }
+
+.pairing-back-list{display:inline-flex;align-items:center;margin:2px 0 0;padding:7px 0;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
