@@ -3063,3 +3063,19 @@ main{padding:0 20px}
 .pairing-page .pairing-search-row .search-box input{min-width:0;width:100%;border:0;background:transparent;border-radius:0;padding:0 30px 0 0;font-family:inherit;font-size:13px;font-weight:500;outline:none}
 .pairing-page .pairing-search-row .search-with-clear{padding-right:48px}
 @media(max-width:520px){.pairing-page .library-heading h1{font-size:29px}}
+
+/* Pairings search: only the outer search box has a border */
+.pairing-page .pairing-search-row .search-box input,
+.pairing-page .pairing-search-row .search-box input:focus,
+.pairing-page .pairing-search-row .search-box input:focus-visible{
+  -webkit-appearance:none;
+  appearance:none;
+  border:0;
+  outline:0;
+  box-shadow:none;
+  background:transparent;
+}
+.pairing-page .pairing-search-row .search-box:focus-within{
+  border-color:#cbb39c;
+  box-shadow:0 2px 8px rgba(77,45,25,.04);
+}
