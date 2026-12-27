@@ -321,7 +321,7 @@ function App() {
       {screen === 'home' && <Home displayName={displayName} stats={stats} beers={beers} onOpen={openBeer} onDelete={deleteBeer} onLibrary={() => navigate('library')} onAdd={startAdd} onTry={() => { setFilters({ ...filters, toTry: true }); navigate('library') }} />}
       {screen === 'library' && <Library beers={filtered} query={query} setQuery={setQuery} filters={filters} setFilters={setFilters} sortBy={sortBy} setSortBy={setSortBy} sortDirection={sortDirection} setSortDirection={setSortDirection} showFilters={showFilters} setShowFilters={setShowFilters} onOpen={openBeer} onAdd={startAdd} onDelete={deleteBeer} />}
       {screen === 'places' && <Places beers={beers} onSelectPlace={(placeName) => { setFilters({ ...filters, place: placeName }); setQuery(''); setShowFilters(false); navigate('library') }} />}
-      {screen === 'detail' && selected && <Detail beer={selected} onBack={goBack} onEdit={() => startEdit(selected)} />}
+      {screen === 'detail' && selected && <Detail beer={selected} onBack={goBack} onEdit={() => startEdit(selected)} onPairings={() => openPairings(selected.style)} />}
       {screen === 'add' && <AddBeer form={form} setForm={setForm} userKey={userKey} isEditing={!!selected} onBack={goBack} onSave={saveBeer} />}
       <div hidden={screen !== 'pairings'} style={screen !== 'pairings' ? {display:'none'} : undefined}><Pairings key={pairingViewKey} beers={beers} initialStyle={pairingInitialStyle} onOpenBeer={openBeer} onDeleteBeer={deleteBeer} /></div>
       {screen === 'profile' && <Settings userKey={userKey} displayName={displayName} saveUserKey={saveUserKey} onExit={() => setShowExitConfirm(true)} />}
@@ -631,7 +631,7 @@ function Library({ beers, query, setQuery, filters, setFilters, sortBy, setSortB
 }
 
 
-function Detail({ beer, onBack, onEdit }) {
+function Detail({ beer, onBack, onEdit, onPairings }) {
   const [openSections, setOpenSections] = useState({ beer: true, tasting: true, places: true })
   const [showPhoto, setShowPhoto] = useState(false)
   const toggleSection = key => setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
@@ -682,6 +682,8 @@ function Detail({ beer, onBack, onEdit }) {
           </div>
         </div>}
       </section>
+
+      <button type="button" className="primary-button detail-food-button" onClick={onPairings}>Cibi consigliati</button>
 
       <section className={'detail-form-section ' + (openSections.tasting ? 'open' : 'collapsed')}>
         <div className="detail-section-head">
