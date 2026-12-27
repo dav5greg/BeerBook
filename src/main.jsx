@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
+import Pairings from './Pairings'
+import { BEER_STYLES, PAIRINGS, foodLabel } from './pairingData'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -26,6 +28,14 @@ function App() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [showExitConfirm, setShowExitConfirm] = useState(false)
   const [screenHistory, setScreenHistory] = useState([])
+  const [pairingInitialStyle, setPairingInitialStyle] = useState('')
+  const [pairingViewKey, setPairingViewKey] = useState(0)
+
+  function openPairings(style = '') {
+    setPairingInitialStyle(style)
+    setPairingViewKey(key => key + 1)
+    navigate('pairings')
+  }
 
   function navigate(nextScreen) {
     setScreenHistory(history => [...history, screen])
@@ -267,7 +277,7 @@ function App() {
     }
   }
 
-  const title = screen === 'home' ? 'Il tuo archivio' : screen === 'library' ? 'Le mie birre' : screen === 'places' ? 'Mappa' : screen === 'detail' ? selected?.name : screen === 'add' ? (selected ? 'Modifica birra' : 'Aggiungi birra') : 'Impostazioni'
+  const title = screen === 'home' ? 'Il tuo archivio' : screen === 'library' ? 'Le mie birre' : screen === 'places' ? 'Mappa' : screen === 'detail' ? selected?.name : screen === 'add' ? (selected ? 'Modifica birra' : 'Aggiungi birra') : screen === 'pairings' ? 'Abbinamenti' : 'Profilo'
 
   const onboarding = !userKey
 
@@ -280,10 +290,10 @@ function App() {
         if (screen === 'home') return
         return navigate('home')
       }} aria-label={screen === 'home' ? 'Home' : 'Torna indietro'} title={screen === 'home' ? 'Home' : 'Torna indietro'}>
-        <Icon name={screen === 'home' || screen === 'library' || screen === 'places' || screen === 'settings' ? 'home' : 'back'} />
+        <Icon name={screen === 'home' || screen === 'library' || screen === 'places' || screen === 'pairings' || screen === 'profile' ? 'home' : 'back'} />
       </button>}
       {!onboarding && <div className="topbar-actions">
-        <button className="topbar-action exit-button" onClick={() => setShowExitConfirm(true)} aria-label="Esci dal profilo" title="Esci dal profilo"><Icon name="exit" /></button>
+        <button className="topbar-action exit-button" onClick={() => navigate('profile')} aria-label="Apri profilo" title="Profilo"><Icon name="profile" /></button>
       </div>}
     </header>
 
@@ -292,9 +302,10 @@ function App() {
       {screen === 'home' && <Home displayName={displayName} stats={stats} beers={beers} onOpen={openBeer} onDelete={deleteBeer} onLibrary={() => navigate('library')} onAdd={startAdd} onTry={() => { setFilters({ ...filters, toTry: true }); navigate('library') }} />}
       {screen === 'library' && <Library beers={filtered} query={query} setQuery={setQuery} filters={filters} setFilters={setFilters} sortBy={sortBy} setSortBy={setSortBy} sortDirection={sortDirection} setSortDirection={setSortDirection} showFilters={showFilters} setShowFilters={setShowFilters} onOpen={openBeer} onAdd={startAdd} onDelete={deleteBeer} />}
       {screen === 'places' && <Places beers={beers} onSelectPlace={(placeName) => { setFilters({ ...filters, place: placeName }); setQuery(''); setShowFilters(false); navigate('library') }} />}
-      {screen === 'detail' && selected && <Detail beer={selected} onBack={goBack} onEdit={() => startEdit(selected)} />}
+      {screen === 'detail' && selected && <Detail beer={selected} onBack={goBack} onEdit={() => startEdit(selected)} onPairings={() => openPairings(selected.style)} />}
       {screen === 'add' && <AddBeer form={form} setForm={setForm} userKey={userKey} isEditing={!!selected} onBack={goBack} onSave={saveBeer} />}
-      {screen === 'settings' && <Settings userKey={userKey} displayName={displayName} saveUserKey={saveUserKey} />}
+      {screen === 'pairings' && <Pairings key={pairingViewKey} beers={beers} initialStyle={pairingInitialStyle} onOpenBeer={openBeer} />}
+      {screen === 'profile' && <Settings userKey={userKey} displayName={displayName} saveUserKey={saveUserKey} onExit={() => setShowExitConfirm(true)} />}
     </main>
 
     {deleteTarget && <DeleteDialog beer={deleteTarget} onCancel={() => setDeleteTarget(null)} onConfirm={confirmDeleteBeer} />}
@@ -305,7 +316,7 @@ function App() {
       <NavItem active={screen === 'library' || screen === 'detail'} icon="beer" label="Birre" onClick={() => navigate('library')} />
       <button className="add-fab" onClick={startAdd} aria-label="Aggiungi birra">＋</button>
       <NavItem active={screen === 'places'} icon="map" label="Mappa" onClick={() => navigate('places')} />
-      <NavItem active={screen === 'settings'} icon="settings" label="Settings" onClick={() => navigate('settings')} />
+      <NavItem active={screen === 'pairings'} icon="pairings" label="Abbinamenti" onClick={() => openPairings()} />
     </nav>}
   </div>
 }
@@ -396,6 +407,12 @@ function Icon({ name }) {
     return <svg className="simple-place-type-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M7 3v8M4.5 3v5.5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 3v18M17 3c-2 2-3 4-3 6h3"/>
     </svg>
+  }
+  if (name === 'profile') {
+    return <svg className="header-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 20v-1.5a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6V20"/></svg>
+  }
+  if (name === 'pairings') {
+    return <svg className="simple-place-type-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 3v7a3 3 0 0 0 6 0V3M8 3v18M17 3v18M17 3c-2 2-3 5-3 8h3"/></svg>
   }
   if (name === 'settings') {
     return <svg className="simple-settings-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -609,7 +626,7 @@ function BeerRow({ beer, onClick, onDelete }) {
   </div>
 }
 
-function Detail({ beer, onBack, onEdit }) {
+function Detail({ beer, onBack, onEdit, onPairings }) {
   const [openSections, setOpenSections] = useState({ beer: true, tasting: true, places: true })
   const [showPhoto, setShowPhoto] = useState(false)
   const toggleSection = key => setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
@@ -690,6 +707,7 @@ function Detail({ beer, onBack, onEdit }) {
         </div>}
       </section>
 
+      {PAIRINGS.some(p => p.style === beer.style) && <section className="detail-form-section pairing-detail-link"><div className="detail-section-body"><button type="button" className="secondary-button full" onClick={onPairings}>Abbinamenti consigliati per {beer.style} ›</button><small>Consigli basati sullo stile.</small></div></section>}
       <button className="primary-button full save-beer-button detail-edit-button" onClick={onEdit}>Modifica scheda</button>
     </div>
     {showPhoto && beer.photo_url && <div className="photo-lightbox" style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", padding: "56px 12px 48px", background: "rgba(12,9,7,.96)", backdropFilter: "blur(8px)" }} role="dialog" aria-modal="true" aria-label={"Foto di " + beer.name} onClick={() => setShowPhoto(false)}>
@@ -784,7 +802,7 @@ function AddBeer({ form, setForm, userKey, isEditing, onBack, onSave }) {
         {openSections.beer && <div className="form-section-body">
           <Field label="Nome birra *"><input required value={form.name} onChange={e => update('name', e.target.value)} placeholder="Centenario" /></Field>
           <Field label="Birrificio"><input value={form.brewery} onChange={e => update('brewery', e.target.value)} placeholder="Birrificio Pedavena" /></Field>
-          <div className="two-cols"><Field label="Paese"><PlaceAutocomplete mode="country" value={form.country} placeholder="Country" onSelect={place => update('country', place.country || place.name)} /></Field><Field label="Stile"><select className="style-select" value={form.style} onChange={e => update('style', e.target.value)}><option value="" disabled hidden>Seleziona stile</option><option>Lager</option><option>Pils</option><option>Ale</option><option>Blanche</option><option>Belga</option><option>Rossa</option><option>Sour</option><option>Stout</option><option>Altro</option></select></Field></div>
+          <div className="two-cols"><Field label="Paese"><PlaceAutocomplete mode="country" value={form.country} placeholder="Country" onSelect={place => update('country', place.country || place.name)} /></Field><Field label="Stile"><select className="style-select" value={form.style} onChange={e => update('style', e.target.value)}><option value="" disabled hidden>Seleziona stile</option>{BEER_STYLES.map(style => <option key={style} value={style}>{style}</option>)}</select></Field></div>
           <Field label="Gradazione alcolica"><div className="abv-input-wrap"><input type="number" step="0.1" min="0" value={form.abv} onChange={e => update('abv', e.target.value)} placeholder="5" /><span>%</span></div></Field>
           <div className="field"><span>Foto birra</span>
             {form.photo_url && <div className="beer-photo-preview"><img src={form.photo_url} alt="Foto della birra" /><button type="button" className="secondary-button" disabled={photoUploading} onClick={removePhoto}>Elimina foto</button></div>}
@@ -1050,7 +1068,7 @@ function Onboarding({ onRegister, onEnter }) {
 }
 
 
-function Settings({ userKey, displayName, saveUserKey }) {
+function Settings({ userKey, displayName, saveUserKey, onExit }) {
   const [value, setValue] = useState(userKey)
   const [name, setName] = useState(displayName)
   const [message, setMessage] = useState('')
@@ -1068,7 +1086,7 @@ function Settings({ userKey, displayName, saveUserKey }) {
 
   return <section className="page library-page settings-page">
     <div className="page-heading library-heading">
-      <div><h1>Impostazioni</h1></div>
+      <div><h1>Profilo</h1></div>
     </div>
     <div className="settings-card">
       <h3>Profilo</h3>
@@ -1077,6 +1095,7 @@ function Settings({ userKey, displayName, saveUserKey }) {
       <label className="field"><span>Identificativo archivio</span><input value={value} onChange={e => setValue(e.target.value)} placeholder="Scegli un identificativo" /></label>
       <button className="primary-button" onClick={save}>Salva profilo</button>
       {message && <p className="settings-save-message">{message}</p>}
+      <button type="button" className="secondary-button profile-exit-button" onClick={onExit}>Esci dall’archivio</button>
     </div>
   </section>
 }
