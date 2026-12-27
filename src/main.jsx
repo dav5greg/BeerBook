@@ -31,6 +31,7 @@ function App() {
   const [screenHistory, setScreenHistory] = useState([])
   const [pairingInitialStyle, setPairingInitialStyle] = useState('')
   const [pairingViewKey, setPairingViewKey] = useState(0)
+  const [pairingsFromDetail, setPairingsFromDetail] = useState(false)
   const pairingScrollRef = useRef(0)
   const previousScreenRef = useRef(screen)
 
@@ -48,7 +49,8 @@ function App() {
     }
   }, [screen])
 
-  function openPairings(style = '') {
+  function openPairings(style = '', fromDetail = false) {
+    setPairingsFromDetail(fromDetail)
     setPairingInitialStyle(style)
     pairingScrollRef.current = 0
     setPairingViewKey(key => key + 1)
@@ -305,11 +307,11 @@ function App() {
       {!onboarding && <div className="topbar-user-name">{displayName || userKey}</div>}
       {!onboarding && <button className="brand home-back-button" onClick={() => {
         if (screen === 'home') return
-        if (screen === 'detail' || screen === 'add') return goBack()
+        if (screen === 'detail' || screen === 'add' || (screen === 'pairings' && pairingsFromDetail)) return goBack()
         if (screen === 'home') return
         return navigate('home')
       }} aria-label={screen === 'home' ? 'Home' : 'Torna indietro'} title={screen === 'home' ? 'Home' : 'Torna indietro'}>
-        <Icon name={screen === 'home' || screen === 'library' || screen === 'places' || screen === 'pairings' || screen === 'profile' ? 'home' : 'back'} />
+        <Icon name={screen === 'home' || screen === 'library' || screen === 'places' || (screen === 'pairings' && !pairingsFromDetail) || screen === 'profile' ? 'home' : 'back'} />
       </button>}
       {!onboarding && <div className="topbar-actions">
         <button className="topbar-action exit-button" onClick={() => navigate('profile')} aria-label="Apri profilo" title="Profilo"><Icon name="profile" /></button>
@@ -321,7 +323,7 @@ function App() {
       {screen === 'home' && <Home displayName={displayName} stats={stats} beers={beers} onOpen={openBeer} onDelete={deleteBeer} onLibrary={() => navigate('library')} onAdd={startAdd} onTry={() => { setFilters({ ...filters, toTry: true }); navigate('library') }} />}
       {screen === 'library' && <Library beers={filtered} query={query} setQuery={setQuery} filters={filters} setFilters={setFilters} sortBy={sortBy} setSortBy={setSortBy} sortDirection={sortDirection} setSortDirection={setSortDirection} showFilters={showFilters} setShowFilters={setShowFilters} onOpen={openBeer} onAdd={startAdd} onDelete={deleteBeer} />}
       {screen === 'places' && <Places beers={beers} onSelectPlace={(placeName) => { setFilters({ ...filters, place: placeName }); setQuery(''); setShowFilters(false); navigate('library') }} />}
-      {screen === 'detail' && selected && <Detail beer={selected} onBack={goBack} onEdit={() => startEdit(selected)} onPairings={() => openPairings(selected.style)} />}
+      {screen === 'detail' && selected && <Detail beer={selected} onBack={goBack} onEdit={() => startEdit(selected)} onPairings={() => openPairings(selected.style, true)} />}
       {screen === 'add' && <AddBeer form={form} setForm={setForm} userKey={userKey} isEditing={!!selected} onBack={goBack} onSave={saveBeer} />}
       <div hidden={screen !== 'pairings'} style={screen !== 'pairings' ? {display:'none'} : undefined}><Pairings key={pairingViewKey} beers={beers} initialStyle={pairingInitialStyle} onOpenBeer={openBeer} onDeleteBeer={deleteBeer} /></div>
       {screen === 'profile' && <Settings userKey={userKey} displayName={displayName} saveUserKey={saveUserKey} onExit={() => setShowExitConfirm(true)} />}
