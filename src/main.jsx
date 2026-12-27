@@ -668,6 +668,8 @@ function Detail({ beer, onBack, onEdit, onPairings }) {
         </div>
       </div>
 
+      <button type="button" className="primary-button full save-beer-button detail-edit-button detail-food-button" onClick={onPairings}>Cibi consigliati</button>
+
       <section className={'detail-form-section ' + (openSections.beer ? 'open' : 'collapsed')}>
         <div className="detail-section-head">
           <button type="button" className="detail-section-toggle" onClick={() => toggleSection('beer')}><span>Informazioni birra</span></button>
@@ -682,8 +684,6 @@ function Detail({ beer, onBack, onEdit, onPairings }) {
           </div>
         </div>}
       </section>
-
-      <button type="button" className="primary-button detail-food-button" onClick={onPairings}>Cibi consigliati</button>
 
       <section className={'detail-form-section ' + (openSections.tasting ? 'open' : 'collapsed')}>
         <div className="detail-section-head">
