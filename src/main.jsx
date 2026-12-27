@@ -1099,9 +1099,11 @@ function Settings({ userKey, displayName, saveUserKey, onExit }) {
       <p>Nome mostrato in Home e identificativo dell'archivio.</p>
       <label className="field"><span>Nome utente</span><input value={name} onChange={e => setName(e.target.value)} placeholder="Inserisci il tuo nome" /></label>
       <label className="field"><span>Identificativo archivio</span><input value={value} onChange={e => setValue(e.target.value)} placeholder="Scegli un identificativo" /></label>
-      <button className="primary-button" onClick={save}>Salva profilo</button>
-      {message && <p className="settings-save-message">{message}</p>}
-      <button type="button" className="secondary-button profile-exit-button" onClick={onExit}>Esci dall’archivio</button>
+      <div className="profile-actions">
+        <button type="button" className="primary-button" onClick={save}>Salva profilo</button>
+        <button type="button" className="secondary-button profile-exit-button" onClick={onExit}>Esci dall’archivio</button>
+      </div>
+      {message && <p className="settings-save-message" role="status">{message}</p>}
     </div>
   </section>
 }
