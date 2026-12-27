@@ -316,7 +316,7 @@ function App() {
       <NavItem active={screen === 'library' || screen === 'detail'} icon="beer" label="Birre" onClick={() => navigate('library')} />
       <button className="add-fab" onClick={startAdd} aria-label="Aggiungi birra">＋</button>
       <NavItem active={screen === 'places'} icon="map" label="Mappa" onClick={() => navigate('places')} />
-      <NavItem active={screen === 'pairings'} icon="pairings" label="Abbinamenti" onClick={() => openPairings()} />
+      <NavItem active={screen === 'pairings'} icon="pairings" label="Cibi" onClick={() => openPairings()} />
     </nav>}
   </div>
 }
