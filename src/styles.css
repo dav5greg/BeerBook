@@ -3048,7 +3048,10 @@ main{padding:0 20px}
 .pairing-examples{padding:1px 15px 10px;border-radius:15px;background:#efe2d3}
 .pairing-disclaimer{margin:24px 2px 0;color:var(--muted);font-size:11px;line-height:1.4}
 .pairing-detail-link small{display:block;color:var(--muted);margin-top:8px}
-.profile-exit-button{margin-top:16px;width:100%;color:var(--red)}
+.profile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.profile-actions button{width:100%;min-width:0;margin:0;padding:14px 6px;min-height:44px}
+.profile-actions .profile-exit-button{color:var(--red)}
+.settings-save-message{margin-bottom:0}
 
 /* Pairings: same visual scale and search treatment as the library */
 .pairing-page .library-heading{margin-bottom:16px}
