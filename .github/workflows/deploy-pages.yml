@@ -40,16 +40,15 @@ jobs:
           block = re.sub(r'const recent = beers\.slice\(0, 3\)', 'const recent = beers.filter(b => !b.to_try).slice(0, 3)', block, count=1)
           s = s[:start] + block + s[end:]
 
-          start = s.index('function BeerRow({ beer, onClick, onDelete })')
-          end = s.index('\nfunction Detail', start)
-          block = s[start:end]
+          row_path = Path('src/BeerRow.jsx')
+          block = row_path.read_text()
           block = re.sub(r'\n\s*\{beer\.to_try && <span className="beer-to-try-icon"[^>]*>🔖</span>\}', '', block)
           target = '<strong>{beer.name}</strong>'
           replacement = '<strong>{beer.to_try && <span className="beer-to-try-icon" aria-label="Da provare" title="Da provare">🔖</span>}{beer.name}</strong>'
           if target not in block:
               raise SystemExit('BeerRow name line not found')
           block = block.replace(target, replacement, 1)
-          s = s[:start] + block + s[end:]
+          row_path.write_text(block)
 
           old = "await loadBeers()\n      navigate('library')"
           new = "const data = await res.json().catch(() => ({}))\n      const savedBeer = { ...payload, id: selected ? selected.id : data.id, places: payload.places }\n      setBeers(current => selected ? current.map(beer => beer.id === selected.id ? { ...beer, ...savedBeer } : beer) : [savedBeer, ...current])\n      navigate('library')"
