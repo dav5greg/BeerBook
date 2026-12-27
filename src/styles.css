@@ -3081,3 +3081,11 @@ main{padding:0 20px}
 }
 
 .pairing-back-list{display:inline-flex;align-items:center;margin:2px 0 0;padding:7px 0;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+
+/* Shared centered back control */
+.brand.home-back-button .back-icon-svg{transform:none}
+.pairing-selection-heading{display:flex;align-items:center;gap:12px;margin:22px 0 8px;min-width:0}
+.pairing-selection-heading h2{margin:0;min-width:0}
+.brand.home-back-button.pairing-selection-back{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;padding:0}
+.brand.home-back-button.pairing-selection-back .back-icon-svg{width:21px;height:21px;display:block;transform:none}
+@media(max-width:520px){.brand.home-back-button.pairing-selection-back{width:36px;height:36px;flex-basis:36px}}
