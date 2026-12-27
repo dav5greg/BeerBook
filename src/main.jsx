@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import Pairings from './Pairings'
-import { BEER_STYLES, PAIRINGS, foodLabel } from './pairingData'
+import { BEER_STYLES } from './pairingData'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -321,7 +321,7 @@ function App() {
       {screen === 'home' && <Home displayName={displayName} stats={stats} beers={beers} onOpen={openBeer} onDelete={deleteBeer} onLibrary={() => navigate('library')} onAdd={startAdd} onTry={() => { setFilters({ ...filters, toTry: true }); navigate('library') }} />}
       {screen === 'library' && <Library beers={filtered} query={query} setQuery={setQuery} filters={filters} setFilters={setFilters} sortBy={sortBy} setSortBy={setSortBy} sortDirection={sortDirection} setSortDirection={setSortDirection} showFilters={showFilters} setShowFilters={setShowFilters} onOpen={openBeer} onAdd={startAdd} onDelete={deleteBeer} />}
       {screen === 'places' && <Places beers={beers} onSelectPlace={(placeName) => { setFilters({ ...filters, place: placeName }); setQuery(''); setShowFilters(false); navigate('library') }} />}
-      {screen === 'detail' && selected && <Detail beer={selected} onBack={goBack} onEdit={() => startEdit(selected)} onPairings={() => openPairings(selected.style)} />}
+      {screen === 'detail' && selected && <Detail beer={selected} onBack={goBack} onEdit={() => startEdit(selected)} />}
       {screen === 'add' && <AddBeer form={form} setForm={setForm} userKey={userKey} isEditing={!!selected} onBack={goBack} onSave={saveBeer} />}
       <div hidden={screen !== 'pairings'} style={screen !== 'pairings' ? {display:'none'} : undefined}><Pairings key={pairingViewKey} beers={beers} initialStyle={pairingInitialStyle} onOpenBeer={openBeer} onDeleteBeer={deleteBeer} /></div>
       {screen === 'profile' && <Settings userKey={userKey} displayName={displayName} saveUserKey={saveUserKey} onExit={() => setShowExitConfirm(true)} />}
@@ -631,7 +631,7 @@ function Library({ beers, query, setQuery, filters, setFilters, sortBy, setSortB
 }
 
 
-function Detail({ beer, onBack, onEdit, onPairings }) {
+function Detail({ beer, onBack, onEdit }) {
   const [openSections, setOpenSections] = useState({ beer: true, tasting: true, places: true })
   const [showPhoto, setShowPhoto] = useState(false)
   const toggleSection = key => setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
@@ -712,7 +712,6 @@ function Detail({ beer, onBack, onEdit, onPairings }) {
         </div>}
       </section>
 
-      {PAIRINGS.some(p => p.style === beer.style) && <section className="detail-form-section pairing-detail-link"><div className="detail-section-body"><button type="button" className="secondary-button full" onClick={onPairings}>Abbinamenti consigliati per {beer.style} ›</button><small>Consigli basati sullo stile.</small></div></section>}
       <button className="primary-button full save-beer-button detail-edit-button" onClick={onEdit}>Modifica scheda</button>
     </div>
     {showPhoto && beer.photo_url && <div className="photo-lightbox" style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", padding: "56px 12px 48px", background: "rgba(12,9,7,.96)", backdropFilter: "blur(8px)" }} role="dialog" aria-modal="true" aria-label={"Foto di " + beer.name} onClick={() => setShowPhoto(false)}>
