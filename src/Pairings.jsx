@@ -38,6 +38,5 @@ export default function Pairings({ beers, initialStyle = '', onOpenBeer }) {
         {pairs.length>0 && <div className="pairing-owned"><h3>{mode==='food'?'Birre abbinate nel tuo archivio':'Le tue birre di questo stile'}</h3>{owned.length ? <><div className="pairing-options">{shownOwned.map(b=><button type="button" key={b.id} onClick={()=>onOpenBeer(b)}><span>{b.name}<small>{b.style}</small></span><span aria-hidden="true">›</span></button>)}</div>{owned.length>4 && <button type="button" className="secondary-button" onClick={()=>setShowAll(!showAll)}>{showAll?'Mostra meno':'Mostra tutte ('+owned.length+')'}</button>}</> : <p className="muted">Nessuna birra corrispondente nel tuo archivio.</p>}</div>}
       </div>}
     </>}
-    <p className="pairing-disclaimer">Consigli indicativi basati sullo stile, non su una degustazione della singola birra.</p>
   </section>
 }
