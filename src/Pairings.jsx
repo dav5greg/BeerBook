@@ -1,7 +1,8 @@
+import BeerRow from './BeerRow'
 import React, { useState } from 'react'
 import { BEER_STYLES, FOODS, PAIRINGS, STYLE_PROFILES, foodLabel } from './pairingData'
 
-export default function Pairings({ beers, initialStyle = '', onOpenBeer }) {
+export default function Pairings({ beers, initialStyle = '', onOpenBeer, onDeleteBeer }) {
   const [mode,setMode] = useState(initialStyle ? 'beer' : 'food')
   const [choice,setChoice] = useState(initialStyle)
   const [query,setQuery] = useState('')
@@ -26,7 +27,7 @@ export default function Pairings({ beers, initialStyle = '', onOpenBeer }) {
         {!pairs.length && <p className="muted">Nessun abbinamento editoriale disponibile per questo stile. Seleziona uno stile più specifico quando possibile.</p>}
         {pairs.map(p => <article className="pairing-result-card" key={p.style+p.food}><h4>{mode==='food'?p.style:foodLabel(p.food)}</h4><p>{p.reason}</p>{mode==='food' && <><small>Esempi di birre: {STYLE_PROFILES[p.style]?.examples.join(' · ') || 'Non disponibili'}</small>{owned.some(b=>b.style===p.style) && <small className="pairing-owned-label">Presente nel tuo archivio</small>}</>}</article>)}
         {mode==='beer' && profile?.examples.length>0 && <div className="pairing-examples"><h3>Esempi di birre</h3><p>{profile.examples.join(' · ')}</p></div>}
-        {pairs.length>0 && <div className="pairing-owned"><h3>{mode==='food'?'Birre abbinate nel tuo archivio':'Le tue birre di questo stile'}</h3>{owned.length ? <><div className="pairing-options">{shownOwned.map(b=><button type="button" key={b.id} onClick={()=>onOpenBeer(b)}><span>{b.name}<small>{b.style}</small></span><span aria-hidden="true">›</span></button>)}</div>{owned.length>4 && <button type="button" className="secondary-button" onClick={()=>setShowAll(!showAll)}>{showAll?'Mostra meno':'Mostra tutte ('+owned.length+')'}</button>}</> : <p className="muted">Nessuna birra corrispondente nel tuo archivio.</p>}</div>}
+        {pairs.length>0 && <div className="pairing-owned"><h3>{mode==='food'?'Birre abbinate nel tuo archivio':'Le tue birre di questo stile'}</h3>{owned.length ? <><div className="library-list pairing-beer-list">{shownOwned.map(b=><BeerRow key={b.id} beer={b} onClick={()=>onOpenBeer(b)} onDelete={()=>onDeleteBeer(b)} />)}</div>{owned.length>4 && <button type="button" className="secondary-button" onClick={()=>setShowAll(!showAll)}>{showAll?'Mostra meno':'Mostra tutte ('+owned.length+')'}</button>}</> : <p className="muted">Nessuna birra corrispondente nel tuo archivio.</p>}</div>}
       </div>}
   </section>
 }
