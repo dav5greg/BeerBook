@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { BEER_STYLES, FOODS, PAIRINGS, STYLE_PROFILES, foodLabel } from './pairingData'
 
 export default function Pairings({ beers, initialStyle = '', onOpenBeer }) {
-  const [mode,setMode] = useState(initialStyle ? 'beer' : '')
+  const [mode,setMode] = useState(initialStyle ? 'beer' : 'food')
   const [choice,setChoice] = useState(initialStyle)
   const [query,setQuery] = useState('')
   const [ownedOnly,setOwnedOnly] = useState(false)
@@ -18,11 +18,6 @@ export default function Pairings({ beers, initialStyle = '', onOpenBeer }) {
   function choose(value) { setChoice(value); setQuery(''); setOwnedOnly(false); setShowAll(false) }
   return <section className="page pairing-page">
     <div className="page-heading library-heading"><div><h1>Abbinamenti</h1><p>Scopri cosa mangiare e cosa bere insieme.</p></div></div>
-    {!mode && <div className="pairing-entry">
-      <button type="button" className="pairing-entry-card" onClick={()=>changeMode('food')}><span className="pairing-entry-icon">🍽️</span><span><strong>Cerca per cibo</strong><small>Scegli una categoria e scopri gli stili di birra consigliati.</small></span><span aria-hidden="true">›</span></button>
-      <button type="button" className="pairing-entry-card" onClick={()=>changeMode('beer')}><span className="pairing-entry-icon">🍺</span><span><strong>Cerca per birra</strong><small>Scegli uno stile e scopri i cibi da abbinare.</small></span><span aria-hidden="true">›</span></button>
-    </div>}
-    {mode && <>
       <div className="pairing-mode-switch" aria-label="Modalità di ricerca"><button type="button" aria-pressed={mode==='food'} onClick={()=>changeMode('food')}>Per cibo</button><button type="button" aria-pressed={mode==='beer'} onClick={()=>changeMode('beer')}>Per birra</button></div>
       <label className="field pairing-search"><span>{mode==='food'?'Scegli una categoria di cibo':'Scegli uno stile di birra'}</span><input value={query} onChange={e=>{setQuery(e.target.value);setChoice('');setShowAll(false);setOwnedOnly(false)}} placeholder={mode==='food'?'Cerca, ad esempio Pizza':'Cerca, ad esempio Blanche'} /></label>
       {!choice && <div className="pairing-options">{matches.map(item=><button type="button" key={item.value} onClick={()=>choose(item.value)}><span>{item.label}</span><span aria-hidden="true">›</span></button>)}{!matches.length && <p className="muted">Nessun risultato. Prova un altro termine.</p>}</div>}
@@ -37,6 +32,5 @@ export default function Pairings({ beers, initialStyle = '', onOpenBeer }) {
         {mode==='beer' && profile?.examples.length>0 && <div className="pairing-examples"><h3>Esempi di birre</h3><p>{profile.examples.join(' · ')}</p></div>}
         {pairs.length>0 && <div className="pairing-owned"><h3>{mode==='food'?'Birre abbinate nel tuo archivio':'Le tue birre di questo stile'}</h3>{owned.length ? <><div className="pairing-options">{shownOwned.map(b=><button type="button" key={b.id} onClick={()=>onOpenBeer(b)}><span>{b.name}<small>{b.style}</small></span><span aria-hidden="true">›</span></button>)}</div>{owned.length>4 && <button type="button" className="secondary-button" onClick={()=>setShowAll(!showAll)}>{showAll?'Mostra meno':'Mostra tutte ('+owned.length+')'}</button>}</> : <p className="muted">Nessuna birra corrispondente nel tuo archivio.</p>}</div>}
       </div>}
-    </>}
   </section>
 }
